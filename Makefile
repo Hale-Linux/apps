@@ -14,7 +14,7 @@ export TZ := Europe/Istanbul
 build:
 	$(CARGO) build --release --locked
 	mkdir -p build
-	cp target/release/hale-apps build/
+	cp $(or $(CARGO_TARGET_DIR),target)/release/hale-apps build/
 	data/icons/make.sh build/icons
 
 check: data

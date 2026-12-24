@@ -174,7 +174,7 @@ fn a_look_that_failed_says_so() {
 #[test]
 fn every_page_in_pictures() {
     for look in every_way() {
-        let way = look.name;
+        let way = &look.name;
         let new = || {
             let mut play = look.open(Space::new(Box::new(Fake::default())));
             play.tell(told(Told::Report(Some(Box::new(report())))));

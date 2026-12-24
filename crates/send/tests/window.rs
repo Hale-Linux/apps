@@ -173,7 +173,7 @@ fn the_code_is_black_on_white_in_every_design() {
 #[test]
 fn every_page_in_pictures() {
     for look in every_way() {
-        let way = look.name;
+        let way = &look.name;
         let mut play = look.open(Send::new(Box::new(Fake::default()), vec![]));
         play.tell(told(Told::Folder("/home/ada/İndirilenler".into())));
         for (name, s) in [

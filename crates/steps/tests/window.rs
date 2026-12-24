@@ -189,7 +189,7 @@ fn the_services_hear_what_the_contract_says() {
 #[test]
 fn every_page_in_pictures() {
     for look in every_way() {
-        let way = look.name;
+        let way = &look.name;
         let mut play = look.open(Steps::new(Box::new(Fake::default())));
         play.keep(&format!("steps-0-home-{way}"));
         play.tell(Msg::Go(Page::Programs));
