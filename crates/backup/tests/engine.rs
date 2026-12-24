@@ -179,17 +179,14 @@ fn a_file_that_never_rests_is_told() {
     let w = World::new("restless");
     let path = w.p.write("home/kayıt.log", vec![0; 3_000_000]);
     w.p.write("home/z", "z");
-    let stop = Stop::default();
-    let ear = stop.clone();
-    let writer = std::thread::spawn(move || {
-        let mut f = File::options().append(true).open(path).unwrap();
-        while !ear.is_set() {
-            f.write_all(b"x").unwrap();
+    let mut log = File::options().append(true).open(path).unwrap();
+    // Somebody writes to it every time its first megabyte is copied. A thread would not always get its turn.
+    let mut tell = |at| {
+        if matches!(at, Progress::Copying(n, _) if n >> 20 == 1) {
+            log.write_all(b"x").unwrap();
         }
-    });
-    let out = w.run_at(NOW);
-    stop.now();
-    writer.join().unwrap();
+    };
+    let out = run(&w.home(), &mut w.store(), Choice::default(), NOW, &Stop::default(), &mut tell);
     assert_eq!(out.end, End::Done);
     assert_eq!(out.skipped, [(PathBuf::from("kayıt.log"), Why::Changing)]);
     assert_eq!(w.read("z"), "z");
