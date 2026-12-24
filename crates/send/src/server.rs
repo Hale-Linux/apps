@@ -4,6 +4,7 @@ use crate::{
     http::{Bad, Line},
     hub::Hub,
 };
+use hale_ui::{Mood, tokens::RADIUS};
 use std::{
     io,
     net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream},
@@ -21,6 +22,29 @@ const LINES: usize = 24;
 const PAGE: &str = include_str!("../page/index.html");
 const STYLE: &str = include_str!("../page/page.css");
 const SCRIPT: &str = concat!(include_str!("../page/seal.js"), include_str!("../page/page.js"));
+
+/// The rules of the page, and before them the colours of the brand for a bright and for a dark phone.
+fn style() -> String {
+    let colours = |mood: Mood| {
+        let p = mood.palette();
+        let names = [
+            ("panel", p.panel),
+            ("text", p.text),
+            ("text3", p.text3),
+            ("hairline", p.hairline),
+            ("border", p.border),
+            ("accent", p.accent),
+            ("accent-text", p.accent_text),
+            ("red", p.red),
+            ("green", p.green),
+            ("action", p.action),
+            ("on-action", p.on_action),
+        ];
+        names.map(|(n, c)| format!("--{n}:#{:02x}{:02x}{:02x}{:02x};", c.r, c.g, c.b, c.a)).concat()
+    };
+    let (day, night) = (colours(Mood::Day), colours(Mood::Night));
+    format!(":root{{--radius:{RADIUS}px;{day}}}\n@media(prefers-color-scheme:dark){{:root{{{night}}}}}\n{STYLE}")
+}
 
 /// The address of this computer in its network.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -150,7 +174,7 @@ fn serve(stream: TcpStream, s: &Shared) {
         let (status, kind, body) = match (r.post, r.path.as_str()) {
             _ if !home => (403, TEXT, Vec::new()),
             (false, "/") => (200, "text/html; charset=utf-8", PAGE.into()),
-            (false, "/page.css") => (200, "text/css; charset=utf-8", STYLE.into()),
+            (false, "/page.css") => (200, "text/css; charset=utf-8", style().into()),
             (false, "/page.js") => (200, "text/javascript; charset=utf-8", SCRIPT.into()),
             (true, "/hello") => {
                 s.hub.greet(&r.body).map_or((403, TEXT, Vec::new()), |b| (200, "application/octet-stream", b))
@@ -169,6 +193,21 @@ fn serve(stream: TcpStream, s: &Shared) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Nobody types a colour for the phone: it has those of the brand, as the window does.
+    #[test]
+    fn the_page_wears_the_colours_of_the_brand() {
+        let typed = STYLE.match_indices('#').filter(|(i, _)| {
+            let word = STYLE[i + 1..].bytes().take_while(u8::is_ascii_alphanumeric);
+            word.clone().count() >= 3 && word.clone().all(|c| c.is_ascii_hexdigit())
+        });
+        assert_eq!(typed.map(|(i, _)| &STYLE[i..i + 7]).collect::<Vec<_>>(), [""; 0]);
+        let all = style();
+        for name in STYLE.split("var(").skip(1).filter_map(|s| s.split(')').next()) {
+            let values = all.matches(&format!("{name}:")).count();
+            assert_eq!(values, if name == "--radius" { 1 } else { 2 }, "{name}, by day and by night");
+        }
+    }
 
     #[test]
     fn near_means_the_same_network() {
