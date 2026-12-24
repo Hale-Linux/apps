@@ -3,7 +3,7 @@
 //! A page without a certificate gets no help with this from the browser, so `page/seal.js` does the same
 //! with its own hands: XChaCha20-Poly1305 for the messages, HChaCha20 to make keys from the secret.
 
-use chacha20::{hchacha, cipher::consts::U10};
+use chacha20::{cipher::consts::U10, hchacha};
 use chacha20poly1305::{AeadInPlace, KeyInit, Tag, XChaCha20Poly1305, XNonce};
 
 /// A key.

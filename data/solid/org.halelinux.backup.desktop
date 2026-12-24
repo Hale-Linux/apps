@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+Actions=backup
+X-KDE-Solid-Predicate=[ StorageVolume.ignored == false AND [ StorageVolume.usage == 'FileSystem' OR StorageVolume.usage == 'Encrypted' ] ]
+
+[Desktop Action backup]
+Name=Back up my files
+Name[tr]=Dosyalarımı yedekle
+Icon=org.halelinux.backup
+Exec=hale-backup

@@ -9,9 +9,9 @@ pub mod looks;
 pub mod portal;
 pub mod run;
 pub mod stop;
-pub mod time;
 #[cfg(feature = "testing")]
 pub mod testing;
+pub mod time;
 
 use hale_ui::{Words, t};
 
@@ -56,7 +56,8 @@ pub fn with(tr: &str, en: &str, words: &[&Words]) -> Words {
 /// text around, and not endless.
 pub fn shown(name: &str) -> String {
     let odd = |c: char| {
-        c.is_control() || matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
+        c.is_control()
+            || matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
     };
     let clean: String = name.chars().map(|c| if odd(c) { '\u{fffd}' } else { c }).take(301).collect();
     if clean.chars().count() > 300 { clean.chars().take(300).chain(['…']).collect() } else { clean }

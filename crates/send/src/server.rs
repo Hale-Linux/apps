@@ -63,7 +63,8 @@ impl Server {
     pub fn start(hub: Arc<Hub>, near: Address, port: u16) -> io::Result<Self> {
         let listener = TcpListener::bind((near.ip, port))?;
         let at = listener.local_addr()?;
-        let shared = Shared { hub, near, host: at.to_string(), stop: AtomicBool::new(false), lines: AtomicUsize::new(0) };
+        let shared =
+            Shared { hub, near, host: at.to_string(), stop: AtomicBool::new(false), lines: AtomicUsize::new(0) };
         let shared = Arc::new(shared);
         let own = shared.clone();
         thread::Builder::new().name("server".into()).spawn(move || listen(&listener, &own))?;
@@ -144,8 +145,12 @@ fn serve(stream: TcpStream, s: &Shared) {
             (false, "/") => (200, "text/html; charset=utf-8", PAGE.into()),
             (false, "/page.css") => (200, "text/css; charset=utf-8", STYLE.into()),
             (false, "/page.js") => (200, "text/javascript; charset=utf-8", SCRIPT.into()),
-            (true, "/hello") => s.hub.greet(&r.body).map_or((403, TEXT, Vec::new()), |b| (200, "application/octet-stream", b)),
-            (true, "/m") => s.hub.message(&r.body).map_or((403, TEXT, Vec::new()), |b| (200, "application/octet-stream", b)),
+            (true, "/hello") => {
+                s.hub.greet(&r.body).map_or((403, TEXT, Vec::new()), |b| (200, "application/octet-stream", b))
+            }
+            (true, "/m") => {
+                s.hub.message(&r.body).map_or((403, TEXT, Vec::new()), |b| (200, "application/octet-stream", b))
+            }
             _ => (404, TEXT, Vec::new()),
         };
         if line.answer(status, kind, &body, r.stays && status == 200).is_err() || !r.stays || status != 200 {
@@ -164,7 +169,9 @@ mod tests {
         assert!(a([192, 168, 1, 4], 24).is_near([192, 168, 1, 200].into()));
         assert!(!a([192, 168, 1, 4], 24).is_near([192, 168, 2, 4].into()));
         assert!(a([10, 0, 0, 4], 0).is_near([1, 2, 3, 4].into()));
-        assert!(a([10, 0, 0, 4], 32).is_near([10, 0, 0, 4].into()) && !a([10, 0, 0, 4], 32).is_near([10, 0, 0, 5].into()));
+        assert!(
+            a([10, 0, 0, 4], 32).is_near([10, 0, 0, 4].into()) && !a([10, 0, 0, 4], 32).is_near([10, 0, 0, 5].into())
+        );
         assert!(a([172, 20, 10, 2], 28).is_private() && !a([88, 1, 2, 3], 24).is_private());
         assert!(!a([10, 0, 0, 1], 0).is_private());
     }

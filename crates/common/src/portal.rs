@@ -137,7 +137,8 @@ pub fn open_address(buses: &Buses, address: &str) -> Result<(), Trouble> {
 /// Whether a text is one address of the web and nothing more.
 pub fn is_web(text: &str) -> bool {
     let low = text.get(..8).unwrap_or(text).to_ascii_lowercase();
-    let rest = if low.starts_with("https://") { text.get(8..) } else { text.get(7..).filter(|_| low.starts_with("http://")) };
+    let rest =
+        if low.starts_with("https://") { text.get(8..) } else { text.get(7..).filter(|_| low.starts_with("http://")) };
     let fine = |c: char| !c.is_control() && !c.is_whitespace() && !"\"<>\\^`{|}".contains(c);
     text.len() <= 4096 && rest.is_some_and(|r| !r.is_empty() && !r.starts_with(['/', ':', '@']) && r.chars().all(fine))
 }
@@ -157,12 +158,8 @@ pub fn copy(text: &str) -> std::io::Result<()> {
 /// Starts a program that lives on its own.
 pub fn launch(program: &str, args: &[&str]) -> std::io::Result<()> {
     // A thread waits for it, so that nothing of it is left over when it ends.
-    let mut child = Command::new(program)
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()?;
+    let mut child =
+        Command::new(program).args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
     std::thread::spawn(move || child.wait());
     Ok(())
 }
@@ -203,7 +200,15 @@ mod tests {
         for good in ["https://halelinux.org", "HTTP://a.b/c?d=e#f", "https://tr.wikipedia.org/wiki/Güneş"] {
             assert!(is_web(good), "{good}");
         }
-        for bad in ["", "https://", "file:///etc/passwd", "javascript:alert(1)", "https://a b", "http:///x", "bak: https://a.b"] {
+        for bad in [
+            "",
+            "https://",
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "https://a b",
+            "http:///x",
+            "bak: https://a.b",
+        ] {
             assert!(!is_web(bad), "{bad}");
         }
     }

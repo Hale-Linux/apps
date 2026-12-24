@@ -62,13 +62,25 @@ fn state() -> State {
 }
 
 fn entry(size: u64, days: i64) -> Entry {
-    Entry { stored: "x".into(), size, modified: (NOW - days * DAY) * 1_000_000, mode: 0o644, kept: Kept::File("0".repeat(64)) }
+    Entry {
+        stored: "x".into(),
+        size,
+        modified: (NOW - days * DAY) * 1_000_000,
+        mode: 0o644,
+        kept: Kept::File("0".repeat(64)),
+    }
 }
 
 fn content() -> Content {
     let all = |v: &[(&str, u64, i64)]| v.iter().map(|(p, s, d)| (PathBuf::from(p), entry(*s, *d))).collect::<Entries>();
-    let about =
-        About { format: 1, id: "1".into(), name: "ada · dizüstü".into(), files: "F".into(), older: "O".into(), done: NOW - 3 * DAY };
+    let about = About {
+        format: 1,
+        id: "1".into(),
+        name: "ada · dizüstü".into(),
+        files: "F".into(),
+        older: "O".into(),
+        done: NOW - 3 * DAY,
+    };
     Content {
         mount: "/m".into(),
         base: "b".into(),
@@ -81,7 +93,10 @@ fn content() -> Content {
             ("notlar.txt", 1200, 12),
         ]),
         days: vec![
-            ("2026-09-10 21.14.05".into(), all(&[("Belgeler/tez.odt", 4_100_000, 12), ("Belgeler/eski liste.ods", 40_000, 200)])),
+            (
+                "2026-09-10 21.14.05".into(),
+                all(&[("Belgeler/tez.odt", 4_100_000, 12), ("Belgeler/eski liste.ods", 40_000, 200)]),
+            ),
             ("2026-08-01 20.02.11".into(), all(&[("Belgeler/tez.odt", 3_000_000, 60)])),
         ],
     }
@@ -234,7 +249,8 @@ fn every_page_in_pictures() {
         play.tell(told(Told::Backed(out(End::Done))));
         play.keep(&format!("backup-5-done-{way}"));
         let mut some = out(End::Done);
-        some.skipped = vec![("Videolar/ham çekim.mov".into(), Why::TooLarge), ("Belgeler/kayıt.db".into(), Why::Changing)];
+        some.skipped =
+            vec![("Videolar/ham çekim.mov".into(), Why::TooLarge), ("Belgeler/kayıt.db".into(), Why::Changing)];
         play.tell(told(Told::Backed(some)));
         play.keep(&format!("backup-6-missing-{way}"));
         play.tell(Msg::Go(Page::Skipped));

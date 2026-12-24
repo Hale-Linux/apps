@@ -12,6 +12,7 @@ pub mod names;
 pub mod pages;
 pub mod restore;
 pub mod run;
+mod say;
 pub mod state;
 pub mod store;
 pub mod work;

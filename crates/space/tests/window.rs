@@ -52,7 +52,14 @@ fn report() -> Report {
     Report {
         total: 494 * GB,
         free: 18 * GB,
-        sizes: Sizes { films: 122 * GB, pictures: 61 * GB, music: 9 * GB, other: 88 * GB, apps: 47 * GB, trash: 14 * GB },
+        sizes: Sizes {
+            films: 122 * GB,
+            pictures: 61 * GB,
+            music: 9 * GB,
+            other: 88 * GB,
+            apps: 47 * GB,
+            trash: 14 * GB,
+        },
         films: vec![
             thing("Videolar/Tatil 2024/Bodrum son gün drone çekimi 4K.mp4", 21 * GB, 420),
             thing("İndirilenler/Belgesel.S01E03.2160p.mkv", 9 * GB, 200),

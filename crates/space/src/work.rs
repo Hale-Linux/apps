@@ -5,14 +5,7 @@ use crate::{
     scan::{Places, Report, Seen, Thing, scan},
     trash::{self, Emptied, Thrown, Why},
 };
-use hale_apps_common::{
-    bus::Buses,
-    files::Root,
-    haled::Haled,
-    portal,
-    stop::Stop,
-    time,
-};
+use hale_apps_common::{bus::Buses, files::Root, haled::Haled, portal, stop::Stop, time};
 use serde_json::Value;
 use std::{ffi::OsString, path::PathBuf, sync::Arc, thread};
 
@@ -126,7 +119,11 @@ fn answer(ask: Ask, places: &Places, buses: &Buses, stop: &Stop, tell: &Tell) ->
     let home = Root::open(&places.home);
     Some(match ask {
         Ask::Scan => {
-            let now = Places { now: time::now().saturating_mul(1_000_000), home: places.home.clone(), apps: places.apps.clone() };
+            let now = Places {
+                now: time::now().saturating_mul(1_000_000),
+                home: places.home.clone(),
+                apps: places.apps.clone(),
+            };
             let report = scan(&now, stop, &mut |seen| tell(Told::Seen(seen)));
             Told::Report(report.map_err(|e| eprintln!("hale-space: {e}")).ok().map(Box::new))
         }

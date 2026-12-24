@@ -175,7 +175,8 @@ mod tests {
 
     #[test]
     fn a_browser_is_understood() {
-        let h = parse(b"POST /m?x=1 HTTP/1.1\r\nHost: 192.168.1.4:4253\r\nOrigin: http://a\r\nContent-Length: 12").unwrap();
+        let h =
+            parse(b"POST /m?x=1 HTTP/1.1\r\nHost: 192.168.1.4:4253\r\nOrigin: http://a\r\nContent-Length: 12").unwrap();
         assert_eq!((h.length, h.request.post, h.request.path.as_str(), h.request.stays), (12, true, "/m", true));
         assert_eq!(h.request.host, "192.168.1.4:4253");
     }

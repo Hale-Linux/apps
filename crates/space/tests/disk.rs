@@ -130,8 +130,10 @@ fn strange_names_go_and_come_back() {
     let root = home(&p);
     let long = format!("{}.pdf", "ş".repeat(125));
     let bad = OsStr::from_bytes(b"k\xff\xfer\n\"%20.txt");
-    let names: Vec<PathBuf> =
-        [OsStr::new(&long), bad, OsStr::new(" "), OsStr::new("-rf"), OsStr::new("a%b")].iter().map(PathBuf::from).collect();
+    let names: Vec<PathBuf> = [OsStr::new(&long), bad, OsStr::new(" "), OsStr::new("-rf"), OsStr::new("a%b")]
+        .iter()
+        .map(PathBuf::from)
+        .collect();
     for n in &names {
         fs::write(p.at("home").join(n), "içerik").unwrap();
         let f = root.look(n).unwrap();
@@ -238,7 +240,7 @@ fn an_unreadable_folder_is_told_and_not_offered() {
     let p = Place::new("space-rights");
     p.write("home/Downloads/closed/x", "x");
     p.write("home/ok", "x");
-    fs::set_permissions(p.at("home/Downloads/closed"), Permissions::from_mode(0)).unwrap();
+    fs::set_permissions(p.at("home/Downloads/closed"), Permissions::from_mode(0o0)).unwrap();
     // Root may read everything.
     if File::open(p.at("home/Downloads/closed/x")).is_err() && p.at("home").metadata().unwrap().uid() != 0 {
         let r = look(&p, YEAR);

@@ -84,9 +84,7 @@ fn read(all: &Objects) -> Vec<Disk> {
             continue;
         }
         let locked = o.contains_key(LOCKED);
-        let inner = locked
-            .then(|| all.iter().find(|(_, i)| text(i, BLOCK, "CryptoBackingDevice") == *path))
-            .flatten();
+        let inner = locked.then(|| all.iter().find(|(_, i)| text(i, BLOCK, "CryptoBackingDevice") == *path)).flatten();
         let (object, files) = inner.map_or((path, o), |(p, i)| (p, i));
         let cover = match (locked, inner.is_some(), files.contains_key(FILES)) {
             (true, false, _) => Cover::Locked,
@@ -96,7 +94,8 @@ fn read(all: &Objects) -> Vec<Disk> {
             (false, _, false) if o.contains_key(TABLE) => continue,
             (false, _, false) => Cover::Blank,
         };
-        let mount = get(files, FILES, "MountPoints").and_then(Value::as_array).and_then(|m| m.first()).and_then(path_of);
+        let mount =
+            get(files, FILES, "MountPoints").and_then(Value::as_array).and_then(|m| m.first()).and_then(path_of);
         let label = Some(text(files, BLOCK, "IdLabel")).filter(|l| !l.is_empty());
         let model = || {
             let all = format!("{} {}", text(drive, DRIVE, "Vendor"), text(drive, DRIVE, "Model"));
@@ -176,11 +175,13 @@ impl Disks {
         // The list may be old, and another disk may have taken this place.
         let now = self.list()?.into_iter().find(|d| d.outer == disk.outer);
         if !now.is_some_and(|d| (d.uuid.as_str(), d.size, d.drive.as_str()) == (&disk.uuid, disk.size, &disk.drive)) {
-            return Err(Trouble::Said(crate::pages::other_disk()));
+            return Err(Trouble::Said(crate::say::other_disk()));
         }
         if let Some(at) = &disk.mount {
             let peer = Peer { name: NAME, path: &disk.object, interface: FILES };
-            self.0.call(&peer, "Unmount", &(no_questions(),)).inspect_err(|_| eprintln!("hale-backup: {} is in use", at.display()))?;
+            self.0
+                .call(&peer, "Unmount", &(no_questions(),))
+                .inspect_err(|_| eprintln!("hale-backup: {} is in use", at.display()))?;
         }
         if disk.cover == Cover::Unlocked {
             self.0.call(&Peer { name: NAME, path: &disk.outer, interface: LOCKED }, "Lock", &(no_questions(),))?;
@@ -250,7 +251,11 @@ mod tests {
         let got: Vec<_> = found.iter().map(|d| (d.name.as_str(), d.cover, d.object.as_str())).collect();
         assert_eq!(
             got,
-            [("FOTO", Cover::Open, "/b/sda1"), ("SanDisk Ultra", Cover::Locked, "/b/sda2"), ("Yedek", Cover::Unlocked, "/b/dm")]
+            [
+                ("FOTO", Cover::Open, "/b/sda1"),
+                ("SanDisk Ultra", Cover::Locked, "/b/sda2"),
+                ("Yedek", Cover::Unlocked, "/b/dm")
+            ]
         );
         assert_eq!(found[0].mount.as_deref(), Some("/m".as_ref()));
     }

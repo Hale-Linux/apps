@@ -143,9 +143,10 @@ fn is_passing(path: &Path) -> bool {
 
 fn calls_itself_copy(path: &Path) -> bool {
     let name = path.file_stem().unwrap_or(OsStr::new("")).to_string_lossy().to_lowercase();
-    let numbered = name.strip_suffix(')').and_then(|n| n.rsplit_once('(')).is_some_and(|(_, n)| {
-        !n.is_empty() && n.len() <= 3 && n.bytes().all(|b| b.is_ascii_digit())
-    });
+    let numbered = name
+        .strip_suffix(')')
+        .and_then(|n| n.rsplit_once('('))
+        .is_some_and(|(_, n)| !n.is_empty() && n.len() <= 3 && n.bytes().all(|b| b.is_ascii_digit()));
     numbered || name.contains("kopya") || name.contains("copy") || path.as_os_str().as_bytes().ends_with(b"~")
 }
 

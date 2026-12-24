@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Send
+Name[tr]=Aktar
+GenericName=Files between phone and computer
+GenericName[tr]=Telefonla dosya alıp ver
+Comment=Move photos, files and text between your phone and this computer
+Comment[tr]=Fotoğraf, dosya ve yazıları telefonunla kablosuz alıp ver
+Exec=hale-send %F
+Icon=org.halelinux.send
+Terminal=false
+StartupNotify=true
+StartupWMClass=org.halelinux.send
+Categories=Network;FileTransfer;
+Keywords=phone;send to phone;transfer;photos;pictures;share;wireless;airdrop;iphone;android;qr;link;
+Keywords[tr]=telefon;telefona gönder;telefondan al;gönder;fotoğraf aktar;fotoğraf;resim;paylaş;kablosuz;airdrop;iphone;android;qr;karekod;bağlantı;

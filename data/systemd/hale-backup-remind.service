@@ -1,0 +1,10 @@
+[Unit]
+Description=Says a quiet word when the last backup is old
+Documentation=https://github.com/Hale-Linux/apps
+# Whoever never made a backup here is not asked for one.
+ConditionPathExists=%S/hale/backup.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/hale-backup --remind
+Slice=background.slice

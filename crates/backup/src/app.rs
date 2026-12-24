@@ -6,6 +6,7 @@ use crate::{
     look, pages,
     restore::{self, From},
     run::{self, End, Progress},
+    say,
     state::State,
     store::{About, Entry},
     work::{Ask, Backend, Tell, To, Told, is_ready},
@@ -195,9 +196,13 @@ impl Backup {
     fn wanted(&self) -> Vec<(PathBuf, Entry, From)> {
         match (&self.content, &self.page) {
             (Some(c), Page::Folder(path)) => c.inside(path),
-            (Some(_), Page::File(path)) => {
-                self.versions().into_iter().nth(self.version).map(|v| (path.clone(), v.entry, v.from)).into_iter().collect()
-            }
+            (Some(_), Page::File(path)) => self
+                .versions()
+                .into_iter()
+                .nth(self.version)
+                .map(|v| (path.clone(), v.entry, v.from))
+                .into_iter()
+                .collect(),
             _ => Vec::new(),
         }
     }
@@ -249,12 +254,14 @@ impl Backup {
             }
             Told::Progress(p) => match (&mut self.doing, p) {
                 (Some(Doing::Backing(at)), p) => *at = p,
-                (Some(Doing::Restoring(a, b) | Doing::Checking(a, b)), Progress::Copying(done, all)) => (*a, *b) = (done, all),
+                (Some(Doing::Restoring(a, b) | Doing::Checking(a, b)), Progress::Copying(done, all)) => {
+                    (*a, *b) = (done, all)
+                }
                 _ => {}
             },
             Told::Backed(out) => {
                 self.doing = None;
-                self.news = Some(pages::backed(&out));
+                self.news = Some(say::backed(&out));
                 self.skipped = out.skipped;
                 if out.end == End::Gone {
                     self.backend.ask(Ask::Disks);
@@ -269,7 +276,7 @@ impl Backup {
                     }
                     Err(why) => {
                         self.password = Default::default();
-                        self.news = Some(pages::bad(t("Açılmadı.", "It did not open."), why));
+                        self.news = Some(say::bad(t("Açılmadı.", "It did not open."), why));
                     }
                 }
             }
@@ -278,24 +285,29 @@ impl Backup {
                 match done {
                     Ok(()) => {
                         self.go(Page::Home, cx);
-                        self.news = Some(pages::prepared());
+                        self.news = Some(say::prepared());
                     }
-                    Err(why) => self.news = Some(pages::bad(t("Disk hazırlanamadı.", "The disk was not prepared."), why)),
+                    Err(why) => self.news = Some(say::bad(t("Disk hazırlanamadı.", "The disk was not prepared."), why)),
                 }
                 self.backend.ask(Ask::Disks);
             }
             Told::Ejected(done) => {
                 self.doing = None;
                 self.news = Some(match done {
-                    Ok(()) => pages::ejected(),
-                    Err(why) => pages::bad(t("Disk çıkarılamadı.", "The disk could not be closed."), why),
+                    Ok(()) => say::ejected(),
+                    Err(why) => say::bad(t("Disk çıkarılamadı.", "The disk could not be closed."), why),
                 });
                 self.backend.ask(Ask::Disks);
             }
             Told::Found(mount, all) => {
                 self.doing = None;
                 match all.as_slice() {
-                    [] => self.news = Some(pages::bad(t("Bu diskte yedek yok.", "There is no backup on this disk."), Words::default())),
+                    [] => {
+                        self.news = Some(say::bad(
+                            t("Bu diskte yedek yok.", "There is no backup on this disk."),
+                            Words::default(),
+                        ))
+                    }
                     [(base, _)] => self.backend.ask(Ask::Open(mount.clone(), base.clone())),
                     _ => self.go(Page::Which, cx),
                 }
@@ -308,7 +320,7 @@ impl Backup {
             }
             Told::Restored(out, place) => {
                 self.doing = None;
-                self.news = Some(pages::restored(&out));
+                self.news = Some(say::restored(&out));
                 self.went = (out.end != restore::End::Gone && !out.back.is_empty()).then(|| {
                     let above = out.back.first().and_then(|p| p.parent()).filter(|_| out.back.len() == 1);
                     place.join(above.unwrap_or("".as_ref()))
@@ -316,12 +328,12 @@ impl Backup {
             }
             Told::Checked(n, bad) => {
                 self.doing = None;
-                self.news = Some(pages::checked(n, &bad));
+                self.news = Some(say::checked(n, &bad));
             }
             Told::NotChosen => self.doing = None,
             Told::Trouble(why) => {
                 self.doing = None;
-                self.news = Some(pages::bad(t("Olmadı.", "That did not work."), why));
+                self.news = Some(say::bad(t("Olmadı.", "That did not work."), why));
             }
         }
     }

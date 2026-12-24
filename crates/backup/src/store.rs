@@ -12,7 +12,11 @@
 //!
 //! Everything read from here is checked: the disk may come from anywhere.
 
+mod entry;
+
 use crate::names;
+use entry::Row;
+pub use entry::{Entries, Entry, Kept};
 use hale_apps_common::{
     files::{Root, lock, rename_new, room},
     time::Moment,
@@ -35,98 +39,6 @@ use std::{
 const TOPS: [&str; 2] = ["Hale Yedek", "Hale Backup"];
 /// The largest line that is read from a list.
 const LINE: u64 = 64 * 1024;
-
-/// What is kept of something.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Kept {
-    /// A file with the sum of its content.
-    File(String),
-    /// A link; only where it leads is kept.
-    Link(PathBuf),
-}
-
-/// One file of the person, and where it is on the disk.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Entry {
-    /// Where it is on the disk, from the folder with the files.
-    pub stored: PathBuf,
-    /// Its size.
-    pub size: u64,
-    /// When it was changed, in nanoseconds since 1970.
-    pub modified: i64,
-    /// Its rights.
-    pub mode: u32,
-    /// What is kept.
-    pub kept: Kept,
-}
-
-/// All files, by their way from the home folder.
-pub type Entries = BTreeMap<PathBuf, Entry>;
-
-#[derive(Default, Serialize, Deserialize)]
-#[serde(default)]
-struct Row {
-    p: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    at: String,
-    #[serde(skip_serializing_if = "is_default")]
-    size: u64,
-    #[serde(skip_serializing_if = "is_default")]
-    time: i64,
-    #[serde(skip_serializing_if = "is_default")]
-    mode: u32,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    sum: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    link: String,
-    #[serde(skip_serializing_if = "is_default")]
-    gone: bool,
-    #[serde(skip_serializing_if = "is_default")]
-    end: u64,
-}
-
-fn is_default<T: Default + PartialEq>(v: &T) -> bool {
-    *v == T::default()
-}
-
-impl Row {
-    fn of(path: &Path, e: &Entry) -> Self {
-        let stored = names::stored(path);
-        let mut row = Row {
-            p: names::text(path),
-            at: if stored == e.stored { String::new() } else { names::text(&e.stored) },
-            size: e.size,
-            time: e.modified,
-            mode: e.mode,
-            ..Row::default()
-        };
-        match &e.kept {
-            Kept::File(sum) => row.sum.clone_from(sum),
-            Kept::Link(to) => row.link = names::text(to),
-        }
-        row
-    }
-
-    fn read(self) -> Option<(PathBuf, Entry)> {
-        let path = names::path(&self.p)?;
-        let stored = if self.at.is_empty() { names::stored(&path) } else { names::path(&self.at)? };
-        let kept = if self.link.is_empty() {
-            let is_sum = self.sum.len() == 64 && self.sum.bytes().all(|b| b.is_ascii_hexdigit());
-            Kept::File(is_sum.then_some(self.sum)?)
-        } else {
-            Kept::Link(link(&self.link))
-        };
-        Some((path, Entry { stored, size: self.size, modified: self.time, mode: self.mode & 0o777, kept }))
-    }
-}
-
-/// Where a link leads may be anything; it is only ever written down.
-fn link(text: &str) -> PathBuf {
-    match text.strip_prefix('/') {
-        Some(rest) => names::path(rest).map_or_else(|| text.into(), |p| Path::new("/").join(p)),
-        None => names::path(text).unwrap_or_else(|| text.into()),
-    }
-}
 
 /// What a backup says about itself.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -234,7 +146,8 @@ impl Store {
                 Ok(_) => n += 1,
             }
         };
-        let about = About { format: 1, id: random_id()?, name: name.into(), files: files.into(), older: older.into(), done: 0 };
+        let about =
+            About { format: 1, id: random_id()?, name: name.into(), files: files.into(), older: older.into(), done: 0 };
         disk.make(&base.join(".hale/tmp"), 0o755)?;
         disk.make(&base.join(&about.files), 0o755)?;
         let store = Self { disk, base, about, entries: Entries::new(), damaged: false, journal: None, _lock: None };
@@ -263,7 +176,15 @@ impl Store {
                 Err(_) => {}
             }
         }
-        let mut store = Self { disk, base: base.into(), about, entries: Entries::new(), damaged: false, journal: None, _lock: held };
+        let mut store = Self {
+            disk,
+            base: base.into(),
+            about,
+            entries: Entries::new(),
+            damaged: false,
+            journal: None,
+            _lock: held,
+        };
         store.load()?;
         if write {
             store.tidy();
@@ -330,7 +251,11 @@ impl Store {
         self.write_with(path, |f| f.write_all(content))
     }
 
-    fn write_with(&self, path: &Path, fill: impl FnOnce(&mut BufWriter<File>) -> std::io::Result<()>) -> Result<(), Errno> {
+    fn write_with(
+        &self,
+        path: &Path,
+        fill: impl FnOnce(&mut BufWriter<File>) -> std::io::Result<()>,
+    ) -> Result<(), Errno> {
         let folder = self.disk.folder(&self.base.join(".hale"))?;
         let _ = unlinkat(&folder, "new", AtFlags::empty());
         let flags = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::CLOEXEC | OFlags::NOFOLLOW;
@@ -412,7 +337,8 @@ impl Store {
             let flags = OFlags::WRONLY | OFlags::CREATE | OFlags::APPEND | OFlags::CLOEXEC | OFlags::NOFOLLOW;
             let mut list = File::from(openat(&folder, format!("{day}.jsonl"), flags, Mode::from_raw_mode(0o644))?);
             let line = serde_json::to_string(&Row::of(path, &entry)).map_err(|_| Errno::INVAL)?;
-            list.write_all(format!("{line}\n").as_bytes()).map_err(|e| Errno::from_io_error(&e).unwrap_or(Errno::IO))?;
+            list.write_all(format!("{line}\n").as_bytes())
+                .map_err(|e| Errno::from_io_error(&e).unwrap_or(Errno::IO))?;
             match self.set_aside(&entry.stored, day) {
                 Ok(()) | Err(Errno::NOENT) => {}
                 Err(e) => return Err(e),
@@ -435,7 +361,9 @@ impl Store {
     fn clear_above(&self, stored: &Path) {
         let files = self.files();
         for above in stored.ancestors().skip(1).filter(|a| !a.as_os_str().is_empty()) {
-            let Ok((folder, name)) = self.disk.parent(&files.join(above)).map(|(f, n)| (f, n.to_owned())) else { return };
+            let Ok((folder, name)) = self.disk.parent(&files.join(above)).map(|(f, n)| (f, n.to_owned())) else {
+                return;
+            };
             if unlinkat(&folder, &name, AtFlags::REMOVEDIR).is_err() {
                 return;
             }
@@ -453,7 +381,9 @@ impl Store {
 
     /// The old versions of a day.
     pub fn versions(&self, day: &str) -> Entries {
-        let Ok(file) = self.disk.read(&self.base.join(format!(".hale/older/{day}.jsonl"))) else { return Entries::new() };
+        let Ok(file) = self.disk.read(&self.base.join(format!(".hale/older/{day}.jsonl"))) else {
+            return Entries::new();
+        };
         rows(file).flatten().filter_map(Row::read).collect()
     }
 

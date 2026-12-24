@@ -3,9 +3,9 @@
 use crate::{
     content::Content,
     disks::{self, Cover, Disk, Disks},
-    pages,
     restore::{self, From, restore},
     run::{self, Choice, End, Progress, check, run},
+    say,
     state::{Last, State},
     store::{About, Entry, Store, find},
 };
@@ -19,7 +19,10 @@ use hale_apps_common::{
 use hale_ui::{Lang, Secret, Words};
 use std::{
     path::{Path, PathBuf},
-    sync::{Arc, atomic::{AtomicBool, Ordering}},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -176,7 +179,8 @@ impl Backend for Computer {
         if matches!(ask, Ask::Start(_) | Ask::Restore(..) | Ask::Check(_)) {
             self.stop = Stop::default();
         }
-        let job = Job { places, buses: self.buses.clone(), stop: self.stop.clone(), lang: self.lang, tell: tell.clone() };
+        let job =
+            Job { places, buses: self.buses.clone(), stop: self.stop.clone(), lang: self.lang, tell: tell.clone() };
         let started = thread::Builder::new().name("work".into()).spawn(move || {
             if let Some(told) = job.answer(ask) {
                 tell(told);
@@ -228,17 +232,21 @@ impl Job {
             Ask::Start(disk) => self.start(&disk),
             Ask::Stop => return None,
             Ask::Unlock(disk, password) => Ok(Told::Unlocked(self.disks().and_then(|d| {
-                d.unlock(&disk, password.reveal()).map_err(|t| if disks::is_wrong_password(&t) { pages::wrong_password() } else { failed(t) })
+                d.unlock(&disk, password.reveal())
+                    .map_err(|t| if disks::is_wrong_password(&t) { say::wrong_password() } else { failed(t) })
             }))),
             Ask::Prepare(disk, password) => {
                 let name = hale_ui::t("Yedek", "Backup");
-                Ok(Told::Prepared(self.disks().and_then(|d| d.prepare(&disk, name.get(self.lang), Some(password.reveal())).map_err(failed))))
+                Ok(Told::Prepared(
+                    self.disks()
+                        .and_then(|d| d.prepare(&disk, name.get(self.lang), Some(password.reveal())).map_err(failed)),
+                ))
             }
             Ask::Eject(disk) => Ok(Told::Ejected(self.disks().and_then(|d| d.eject(&disk).map_err(failed)))),
             Ask::Find(disk) => self.mount(&disk).map(|at| Told::Found(at.clone(), find(&at))),
             Ask::Open(mount, base) => match Store::open(&mount, &base, false) {
                 Ok(Some(store)) => Ok(Told::Content(Arc::new(Content::read(store)))),
-                other => Err(pages::cannot_read(other.err())),
+                other => Err(say::cannot_read(other.err())),
             },
             Ask::Restore(mount, base, all, to) => return self.restore(&mount, &base, &all, to),
             Ask::Check(disk) => self.check(&disk),
@@ -269,11 +277,13 @@ impl Job {
 
     /// Opens the backup of this person on a disk; `None` when there is none yet.
     fn own(&self, mount: &Path, state: &State) -> Result<Option<Store>, Words> {
-        let Some((base, _)) = find(mount).into_iter().find(|(_, a)| state.stores.contains(&a.id)) else { return Ok(None) };
+        let Some((base, _)) = find(mount).into_iter().find(|(_, a)| state.stores.contains(&a.id)) else {
+            return Ok(None);
+        };
         match Store::open(mount, &base, true) {
             Ok(Some(store)) => Ok(Some(store)),
-            Ok(None) => Err(pages::in_use()),
-            Err(e) => Err(pages::cannot_write(e)),
+            Ok(None) => Err(say::in_use()),
+            Err(e) => Err(say::cannot_write(e)),
         }
     }
 
@@ -283,17 +293,18 @@ impl Job {
         let mut store = match self.own(&mount, &state)? {
             Some(store) => store,
             None => {
-                let store = Store::create(&mount, &self.places.name, self.lang).map_err(pages::cannot_write)?;
+                let store = Store::create(&mount, &self.places.name, self.lang).map_err(say::cannot_write)?;
                 state.stores.push(store.about.id.clone());
                 self.save(state.clone());
                 store
             }
         };
-        let home = Root::open(&self.places.home).map_err(|_| pages::no_home())?;
+        let home = Root::open(&self.places.home).map_err(|_| say::no_home())?;
         let choice = Choice { settings: state.settings };
         let out = run(&home, &mut store, choice, time::now(), &self.stop, &mut self.teller());
         if out.end == End::Done {
-            let last = Last { uuid: disk.uuid.clone(), disk: disk.name.clone(), done: store.about.done, files: out.files };
+            let last =
+                Last { uuid: disk.uuid.clone(), disk: disk.name.clone(), done: store.about.done, files: out.files };
             self.save(State { last: Some(last), ..State::read(&self.places.state) });
         }
         Ok(Told::Backed(out))
@@ -302,19 +313,19 @@ impl Job {
     fn check(&self, disk: &Disk) -> Result<Told, Words> {
         let mount = self.mount(disk)?;
         let state = State::read(&self.places.state);
-        let mut store = self.own(&mount, &state)?.ok_or_else(pages::no_backup)?;
+        let mut store = self.own(&mount, &state)?.ok_or_else(say::no_backup)?;
         let n = store.entries.len();
         match check(&mut store, &self.stop, &mut self.teller()) {
             Ok(bad) => Ok(Told::Checked(n, bad)),
-            Err(End::Stopped) => Err(pages::stopped()),
-            Err(_) => Err(pages::disk_gone()),
+            Err(End::Stopped) => Err(say::stopped()),
+            Err(_) => Err(say::disk_gone()),
         }
     }
 
     fn restore(&self, mount: &Path, base: &Path, all: &[(PathBuf, Entry, From)], to: To) -> Option<Told> {
         let place = match to {
             To::Home => self.places.home.clone(),
-            To::Chosen => match portal::choose(&self.buses, portal::Choose::Folder, &pages::where_to(), self.lang) {
+            To::Chosen => match portal::choose(&self.buses, portal::Choose::Folder, &say::where_to(), self.lang) {
                 Ok(some) => match some.into_iter().next() {
                     Some(place) => place,
                     None => return Some(Told::NotChosen),
@@ -324,14 +335,20 @@ impl Job {
         };
         let root = match Root::open(&place) {
             Ok(root) => root,
-            Err(_) => return Some(Told::Trouble(pages::no_home())),
+            Err(_) => return Some(Told::Trouble(say::no_home())),
         };
         let store = match Store::open(mount, base, false) {
             Ok(Some(store)) => store,
-            other => return Some(Told::Trouble(pages::cannot_read(other.err()))),
+            other => return Some(Told::Trouble(say::cannot_read(other.err()))),
         };
         let m = time::Moment::of(time::now());
-        let mark = format!("{} {:04}-{:02}-{:02}", hale_ui::t("yedekten", "from backup").get(self.lang), m.year, m.month, m.day);
+        let mark = format!(
+            "{} {:04}-{:02}-{:02}",
+            hale_ui::t("yedekten", "from backup").get(self.lang),
+            m.year,
+            m.month,
+            m.day
+        );
         let mut teller = self.teller();
         let mut tell = |done, total| teller(Progress::Copying(done, total));
         Some(Told::Restored(restore(&store, &root, all, &mark, &self.stop, &mut tell), place))
@@ -349,7 +366,7 @@ pub fn remind(places: &Places, buses: &Buses, lang: Lang, now: i64) -> bool {
     if !state.is_time(now) {
         return false;
     }
-    let (title, text) = pages::reminder(&state, now);
+    let (title, text) = say::reminder(&state, now);
     match portal::notify(buses, crate::ID, title.get(lang), text.get(lang)) {
         Ok(()) => {
             let _ = State { reminded: now, ..state }.write(&places.state);

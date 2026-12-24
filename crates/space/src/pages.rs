@@ -119,7 +119,10 @@ fn home(app: &Space, r: &Report, env: &Env) -> Node<Msg> {
     }
     let lead = t(
         format!("Disk {}. Aşağıdakilere bak, istemediklerini sen seç. Kendiliğinden hiçbir şey silinmez.", total.tr),
-        format!("The disk has {}. Have a look below and choose what you do not want. Nothing is deleted by itself.", total.en),
+        format!(
+            "The disk has {}. Have a look below and choose what you do not want. Nothing is deleted by itself.",
+            total.en
+        ),
     );
     sheet("home", title)
         .lead(lead)
@@ -139,15 +142,43 @@ fn ways(r: &Report) -> Vec<Node<Msg>> {
         }
     };
     let files = |n| count(n, "dosya", "file", "files");
-    add("films", r.films.len(), t("Filmler ve videolar", "Films and videos"), files(r.films.len()), sum(&r.films), Page::Films);
-    add("large", r.large.len(), t("Diğer büyük dosyalar", "Other large files"), files(r.large.len()), sum(&r.large), Page::Large);
+    add(
+        "films",
+        r.films.len(),
+        t("Filmler ve videolar", "Films and videos"),
+        files(r.films.len()),
+        sum(&r.films),
+        Page::Films,
+    );
+    add(
+        "large",
+        r.large.len(),
+        t("Diğer büyük dosyalar", "Other large files"),
+        files(r.large.len()),
+        sum(&r.large),
+        Page::Large,
+    );
     let quiet = t("Üç aydan uzun süredir dokunulmamış", "Not touched for more than three months");
     add("still", r.still.len(), t("Eski indirilenler", "Old downloads"), quiet, sum(&r.still), Page::Still);
     let copies: u64 = r.copies.iter().map(crate::copies::Copies::room).sum();
     let once = t("Her birinden bir tane kalır", "One of each stays");
-    add("copies", r.copies.len(), t("Aynı dosyanın kopyaları", "Copies of the same file"), once, bytes(copies), Page::Copies);
+    add(
+        "copies",
+        r.copies.len(),
+        t("Aynı dosyanın kopyaları", "Copies of the same file"),
+        once,
+        bytes(copies),
+        Page::Copies,
+    );
     let left = count(r.left.len(), "uygulama", "app", "apps");
-    add("left", r.left.len(), t("Kaldırılan uygulamalardan kalanlar", "Left over from removed apps"), left, sum(&r.left), Page::Left);
+    add(
+        "left",
+        r.left.len(),
+        t("Kaldırılan uygulamalardan kalanlar", "Left over from removed apps"),
+        left,
+        sum(&r.left),
+        Page::Left,
+    );
     let thrown = count(r.thrown, "öğe", "item", "items");
     add("trash", r.thrown, t("Çöp kutusu", "Trash"), thrown, bytes(r.sizes.trash), Page::Trash);
     all
@@ -167,7 +198,11 @@ fn bar(r: &Report, env: &Env) -> Node<Msg> {
         (t("Diğer dosyalar", "Other files"), s.other, tone(0.65)),
         (t("Uygulama verileri", "App data"), s.apps, Some(Ink::Raw(p.text3.mix(p.panel, 0.15)))),
         (t("Çöp kutusu", "Trash"), s.trash, Some(Ink::Red)),
-        (t("Sistem ve uygulamalar", "System and apps"), used.saturating_sub(own), Some(Ink::Raw(p.text3.mix(p.panel, 0.55)))),
+        (
+            t("Sistem ve uygulamalar", "System and apps"),
+            used.saturating_sub(own),
+            Some(Ink::Raw(p.text3.mix(p.panel, 0.55))),
+        ),
         (t("Boş", "Free"), r.free, None),
     ]
     .into_iter()
@@ -265,7 +300,8 @@ pub(crate) fn app_name(id: &str) -> String {
     let parts: Vec<&str> = id.split('.').collect();
     let plain = ["desktop", "app", "client", "application", "linux", "gui"];
     let last = parts.last().copied().unwrap_or(id);
-    let best = if plain.contains(&last.to_lowercase().as_str()) && parts.len() > 2 { parts[parts.len() - 2] } else { last };
+    let best =
+        if plain.contains(&last.to_lowercase().as_str()) && parts.len() > 2 { parts[parts.len() - 2] } else { last };
     let mut letters = best.replace('_', " ").chars().collect::<Vec<_>>();
     if let Some(first) = letters.first_mut().filter(|c| c.is_ascii_lowercase()) {
         first.make_ascii_uppercase();
@@ -277,11 +313,17 @@ fn list(app: &Space, env: &Env) -> Node<Msg> {
     let (title, lead) = match app.page {
         Page::Films => (
             t("Filmler ve videolar", "Films and videos"),
-            t("En büyüğü en üstte. Kendi çektiklerin de burada olabilir.", "The largest first. Some may be videos you made yourself."),
+            t(
+                "En büyüğü en üstte. Kendi çektiklerin de burada olabilir.",
+                "The largest first. Some may be videos you made yourself.",
+            ),
         ),
         Page::Large => (
             t("Diğer büyük dosyalar", "Other large files"),
-            t("En büyüğü en üstte. Ne olduğunu bilmediğin dosyaya önce bak.", "The largest first. Look at a file before it goes if you do not know it."),
+            t(
+                "En büyüğü en üstte. Ne olduğunu bilmediğin dosyaya önce bak.",
+                "The largest first. Look at a file before it goes if you do not know it.",
+            ),
         ),
         Page::Still => (
             t("Eski indirilenler", "Old downloads"),
@@ -380,7 +422,11 @@ fn trash(app: &Space, r: &Report, env: &Env) -> Node<Msg> {
         .state(state, word, detail);
     if !empty {
         let held = env.held("empty");
-        let words = if held > 0.0 { t("Basılı tut…", "Keep holding…") } else { t("Boşaltmak için basılı tut", "Hold to empty") };
+        let words = if held > 0.0 {
+            t("Basılı tut…", "Keep holding…")
+        } else {
+            t("Boşaltmak için basılı tut", "Hold to empty")
+        };
         page = page.right(action(words, Msg::Empty).id("empty").hold(HOLD).enabled(app.doing.is_none()));
         if held > 0.0 {
             page = page.state(RingState::Closing(held), t("Boşaltılacak", "About to empty"), Words::default());
@@ -422,7 +468,6 @@ pub(crate) fn emptied(done: Result<Emptied, Why>, before: u64, kept: usize) -> N
     };
     News { tone, title, detail }
 }
-
 
 #[cfg(test)]
 mod tests {

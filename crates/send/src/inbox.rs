@@ -14,7 +14,10 @@ const SPARE: u64 = 200 << 20;
 pub fn clean(name: &str) -> String {
     let last = name.rsplit(['/', '\\']).next().unwrap_or_default();
     // Signs that turn the direction of the text can make `fdp.exe` look like `exe.pdf`.
-    let bad = |c: &char| !c.is_control() && !matches!(*c, '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}');
+    let bad = |c: &char| {
+        !c.is_control()
+            && !matches!(*c, '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}')
+    };
     let plain: String = last.chars().filter(bad).collect();
     let plain = plain.trim().trim_start_matches(['.', '-']).trim_start();
     let whole = Path::new(plain);

@@ -53,7 +53,9 @@ pub fn find(buses: &Buses) -> Result<Option<Network>, Trouble> {
         if c.get("State").and_then(Value::as_u64) != Some(2) || !(wifi || kind == "802-3-ethernet") {
             continue;
         }
-        let Some(address) = object(&line, &text("Ip4Config"), "IP4Config").ok().as_ref().and_then(address) else { continue };
+        let Some(address) = object(&line, &text("Ip4Config"), "IP4Config").ok().as_ref().and_then(address) else {
+            continue;
+        };
         let open = wifi && {
             let point = object(&line, &text("SpecificObject"), "AccessPoint").unwrap_or_default();
             let none = |n: &str| point.get(n).and_then(Value::as_u64).unwrap_or(0) == 0;

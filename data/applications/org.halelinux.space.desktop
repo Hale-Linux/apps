@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Free up space
+Name[tr]=Yer Aç
+GenericName=See what fills the disk
+GenericName[tr]=Diski neyin doldurduğunu gör
+Comment=See what takes up the disk and move what you do not need to the trash
+Comment[tr]=Diskte neyin yer tuttuğunu gör, gerekmeyeni çöpe taşı
+Exec=hale-space
+Icon=org.halelinux.space
+Terminal=false
+StartupNotify=true
+StartupWMClass=org.halelinux.space
+Categories=Utility;
+Keywords=space;no space;disk full;storage full;free space;clean;cleanup;large files;duplicates;copies;trash;delete;
+Keywords[tr]=yer kalmadı;disk doldu;disk dolu;depolama;hafıza doldu;temizle;temizlik;büyük dosyalar;kopyalar;çöp;sil;

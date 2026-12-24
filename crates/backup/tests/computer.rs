@@ -302,7 +302,8 @@ fn a_disk_that_comes_is_seen_without_asking() {
     let seen = (0..50).any(|_| {
         let said = from.emit_signal(None::<&str>, PART, "org.freedesktop.DBus.Properties", "PropertiesChanged", &());
         block_on(said).unwrap();
-        std::iter::from_fn(|| w.ears.recv_timeout(Duration::from_millis(400)).ok()).any(|t| matches!(t, Told::Disks(d) if d.len() == 1))
+        std::iter::from_fn(|| w.ears.recv_timeout(Duration::from_millis(400)).ok())
+            .any(|t| matches!(t, Told::Disks(d) if d.len() == 1))
     });
     assert!(seen);
 }

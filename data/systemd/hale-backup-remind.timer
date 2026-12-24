@@ -1,0 +1,12 @@
+[Unit]
+Description=Looks once a day how old the last backup is
+Documentation=https://github.com/Hale-Linux/apps
+
+[Timer]
+OnCalendar=*-*-* 18:00
+Persistent=true
+RandomizedDelaySec=20min
+AccuracySec=10min
+
+[Install]
+WantedBy=timers.target

@@ -36,18 +36,25 @@ fn trouble(app: &Steps) -> Option<Node<Msg>> {
 }
 
 fn home(app: &Steps, env: &Env) -> Node<Msg> {
-    let go = |id: &str, title: Words, detail: Words, msg: Msg| way(id, None, title, detail, Words::default(), Some(msg));
+    let go =
+        |id: &str, title: Words, detail: Words, msg: Msg| way(id, None, title, detail, Words::default(), Some(msg));
     let ways = rows([
         go(
             "programs",
             t("Eskiden ne kullanıyordun?", "What did you use before?"),
-            t("Word, Photoshop, WhatsApp, Steam: burada ne yaptığını bul ve kur.", "Word, Photoshop, WhatsApp, Steam: find what does it here, and install it."),
+            t(
+                "Word, Photoshop, WhatsApp, Steam: burada karşılığını bul ve kur.",
+                "Word, Photoshop, WhatsApp, Steam: find what does it here, and install it.",
+            ),
             Msg::Go(Page::Programs),
         ),
         go(
             "phone",
             t("Telefonunu bağla", "Connect your phone"),
-            t("Fotoğraflarını kablosuz al. Telefona uygulama gerekmez.", "Get your photos without a cable. The phone needs no app."),
+            t(
+                "Fotoğraflarını kablosuz al. Telefona uygulama gerekmez.",
+                "Get your photos without a cable. The phone needs no app.",
+            ),
             Msg::Run("hale-send".into()),
         ),
         go(
@@ -104,8 +111,22 @@ fn programs(app: &Steps, env: &Env) -> Node<Msg> {
             "We do not know that one. You can search for it in Discover, or ask Memo what to use instead.",
         )));
         parts.push(rows([
-            way("store", None, t("Keşfet’i aç", "Open Discover"), Words::default(), Words::default(), Some(Msg::Run("plasma-discover".into()))),
-            way("memo", None, t("Memo ile konuş", "Talk to Memo"), Words::default(), Words::default(), Some(Msg::Go(Page::Memo))),
+            way(
+                "store",
+                None,
+                t("Keşfet’i aç", "Open Discover"),
+                Words::default(),
+                Words::default(),
+                Some(Msg::Run("plasma-discover".into())),
+            ),
+            way(
+                "memo",
+                None,
+                t("Memo ile konuş", "Talk to Memo"),
+                Words::default(),
+                Words::default(),
+                Some(Msg::Go(Page::Memo)),
+            ),
         ]));
     } else {
         parts.push(rows(found.iter().map(|&i| {
@@ -130,7 +151,14 @@ fn program(app: &Steps, u: &Used, env: &Env) -> Node<Msg> {
     let mut lines: Vec<Node<Msg>> = Vec::new();
     if let Some(own) = &u.run {
         let id = format!("run {}", own.program);
-        lines.push(way(&id, None, &own.name, t("Hazır, kurmak gerekmez", "Already here"), t("Aç", "Open"), Some(Msg::Run(own.program.clone()))));
+        lines.push(way(
+            &id,
+            None,
+            &own.name,
+            t("Hazır, kurmak gerekmez", "Already here"),
+            t("Aç", "Open"),
+            Some(Msg::Run(own.program.clone())),
+        ));
     }
     let mut failed = Vec::new();
     for id in &u.apps {
@@ -150,10 +178,24 @@ fn program(app: &Steps, u: &Used, env: &Env) -> Node<Msg> {
     }
     if let Some(web) = &u.web {
         let host = web.trim_start_matches("https://").trim_start_matches("www.").split('/').next().unwrap_or_default();
-        lines.push(way("web", None, t("Tarayıcıda aç", "Open in the browser"), same(host.to_owned()), Words::default(), Some(Msg::Browse(web.clone()))));
+        lines.push(way(
+            "web",
+            None,
+            t("Tarayıcıda aç", "Open in the browser"),
+            same(host.to_owned()),
+            Words::default(),
+            Some(Msg::Browse(web.clone())),
+        ));
     }
     if u.id == "siri" {
-        lines.push(way("memo", None, t("Memo ile konuş", "Talk to Memo"), Words::default(), Words::default(), Some(Msg::Go(Page::Memo))));
+        lines.push(way(
+            "memo",
+            None,
+            t("Memo ile konuş", "Talk to Memo"),
+            Words::default(),
+            Words::default(),
+            Some(Msg::Go(Page::Memo)),
+        ));
     }
     let (state, word) = activity(app);
     let busy = state != RingState::Idle;
@@ -179,7 +221,12 @@ fn looks(app: &Steps, env: &Env) -> Node<Msg> {
         way(id, None, title, detail, chosen, Some(Msg::Look(look)))
     };
     let all = rows([
-        one("auto", Look::Auto, t("Güne göre", "By the time of day"), t("Gündüz aydınlık, akşam karanlık.", "Bright by day, dark in the evening.")),
+        one(
+            "auto",
+            Look::Auto,
+            t("Güne göre", "By the time of day"),
+            t("Gündüz aydınlık, akşam karanlık.", "Bright by day, dark in the evening."),
+        ),
         one("day", Look::Day, t("Hep aydınlık", "Always bright"), Words::default()),
         one("night", Look::Night, t("Hep karanlık", "Always dark"), Words::default()),
     ]);
@@ -201,7 +248,10 @@ fn memo(app: &Steps, env: &Env) -> Node<Msg> {
     };
     let keys = column([
         line(vec!["Super"], t("Yaz, uygulama aç ya da Memo’ya sor.", "Type, open an app, or ask Memo.")),
-        line(vec!["Super", "M"], t("Memo yanında durur, sohbetlerin orada kalır.", "Memo stays at the side and keeps your chats.")),
+        line(
+            vec!["Super", "M"],
+            t("Memo yanında durur, sohbetlerin orada kalır.", "Memo stays at the side and keeps your chats."),
+        ),
     ])
     .gap(14.0)
     .width(FILL)
@@ -215,11 +265,23 @@ fn memo(app: &Steps, env: &Env) -> Node<Msg> {
         t("“Bilgisayar neden yavaşladı?”", "“Why has the computer become slow?”"),
         t("“Yazıları biraz büyüt”", "“Make the text a little larger”"),
     ];
-    let say = column([group(t("Şöyle söyleyebilirsin", "Things you can say"))].into_iter().chain(say.map(|w| text(w).node()))).gap(8.0);
+    let say = column(
+        [group(t("Şöyle söyleyebilirsin", "Things you can say"))].into_iter().chain(say.map(|w| text(w).node())),
+    )
+    .gap(8.0);
     let (word, detail) = if app.memo {
-        (t("Memo’yu aç", "Open Memo"), t("Önemli bir şey yapmadan önce sana sorar.", "It asks you before it does anything important."))
+        (
+            t("Memo’yu aç", "Open Memo"),
+            t("Önemli bir şey yapmadan önce sana sorar.", "It asks you before it does anything important."),
+        )
     } else {
-        (t("Memo’yu kur", "Set up Memo"), t("Memo henüz kurulmadı. Bir iki soruyla hazır olur.", "Memo is not set up yet. A question or two, and it is ready."))
+        (
+            t("Memo’yu kur", "Set up Memo"),
+            t(
+                "Memo henüz kurulmadı. Bir iki soruyla hazır olur.",
+                "Memo is not set up yet. A question or two, and it is ready.",
+            ),
+        )
     };
     sheet("memo", t("Söylemen yeter.", "You can just say it."))
         .lead(detail)

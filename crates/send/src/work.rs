@@ -155,7 +155,9 @@ impl Places {
     fn remember(&self, m: &Memory) {
         let new = self.memory.with_extension("new");
         let done = self.memory.parent().map_or(Ok(()), fs::create_dir_all);
-        let done = done.and_then(|()| fs::write(&new, serde_json::to_vec_pretty(m)?)).and_then(|()| fs::rename(&new, &self.memory));
+        let done = done
+            .and_then(|()| fs::write(&new, serde_json::to_vec_pretty(m)?))
+            .and_then(|()| fs::rename(&new, &self.memory));
         if let Err(e) = done {
             eprintln!("hale-send: nothing was remembered: {e}");
         }
@@ -325,7 +327,8 @@ impl Inner {
 
     fn open_door(&self) {
         let port = self.places.as_ref().map_or(PORT, |p| p.port);
-        let reason = t("Telefonun bu bilgisayara bağlanabilsin diye.", "So that your phone can connect to this computer.");
+        let reason =
+            t("Telefonun bu bilgisayara bağlanabilsin diye.", "So that your phone can connect to this computer.");
         let done = Haled::at(&self.buses).and_then(|h| {
             let args = json!({"port": format!("{port}/tcp")});
             h.carry_out("sys_network_security", "firewall_add_port", args, reason.get(self.lang()), |step| {
@@ -434,7 +437,10 @@ impl Inner {
                 places.remember(&Memory { folder: Some(folder.clone()), ..places.remembered() });
                 self.tell(Told::Folder(folder));
             }
-            _ => self.tell(Told::Trouble(t("Bu klasöre yazılamıyor. Başka birini seç.", "This folder cannot be written to. Choose another one."))),
+            _ => self.tell(Told::Trouble(t(
+                "Bu klasöre yazılamıyor. Başka birini seç.",
+                "This folder cannot be written to. Choose another one.",
+            ))),
         }
     }
 }

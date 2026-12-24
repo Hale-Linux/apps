@@ -288,10 +288,7 @@ fn gone(thrown: &[Thrown], stayed: &[(PathBuf, Why)], room: u64) -> News {
         };
     }
     let (n, size) = (count(thrown.len(), "öğe", "item", "items"), bytes(room));
-    let title = t(
-        format!("{} çöp kutusunda ({}).", n.tr, size.tr),
-        format!("{} in the trash ({}).", n.en, size.en),
-    );
+    let title = t(format!("{} çöp kutusunda ({}).", n.tr, size.tr), format!("{} in the trash ({}).", n.en, size.en));
     if stayed.is_empty() {
         let detail = t("Yer, çöp kutusu boşalınca açılır.", "The space is free once the trash is emptied.");
         News { tone: Tone::Good, title, detail }
@@ -355,7 +352,14 @@ impl App for Space {
                 self.backend.ask(Ask::Empty);
             }
             Msg::Show => {
-                let all: Vec<PathBuf> = self.listed().iter().map(|(t, _)| &t.path).filter(|p| self.chosen.contains(*p)).take(20).cloned().collect();
+                let all: Vec<PathBuf> = self
+                    .listed()
+                    .iter()
+                    .map(|(t, _)| &t.path)
+                    .filter(|p| self.chosen.contains(*p))
+                    .take(20)
+                    .cloned()
+                    .collect();
                 self.backend.ask(Ask::Show(all));
             }
             Msg::ShowTrash => self.backend.ask(Ask::ShowTrash),

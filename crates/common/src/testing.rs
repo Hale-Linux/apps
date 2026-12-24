@@ -14,8 +14,11 @@ pub struct Play<A: App> {
     pub stage: Stage<A>,
 }
 
+/// A name, a size, a scale, a language and a mood.
+pub type Way = (&'static str, (u32, u32), f32, Lang, Mood);
+
 /// The sizes, languages and moods every page is looked at in.
-pub fn every_way() -> Vec<(&'static str, (u32, u32), f32, Lang, Mood)> {
+pub fn every_way() -> Vec<Way> {
     vec![
         ("tr-night", (940, 700), 1.0, Lang::Tr, Mood::Night),
         ("tr-day", (940, 700), 1.0, Lang::Tr, Mood::Day),

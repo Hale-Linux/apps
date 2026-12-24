@@ -1,0 +1,18 @@
+[Unit]
+Description=First steps, once after the first login
+Documentation=https://github.com/Hale-Linux/apps
+# Not in the system on the installation stick, and never twice: the program makes this file.
+ConditionKernelCommandLine=!rd.live.image
+ConditionPathExists=!%S/hale/first-steps-seen
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/hale-first-steps --once
+# What was opened from the window stays when the window is closed.
+KillMode=process
+Slice=app.slice
+
+[Install]
+WantedBy=graphical-session.target

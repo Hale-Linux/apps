@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=First steps
+Name[tr]=İlk Adımlar
+GenericName=Getting started with Hale
+GenericName[tr]=Hale’ye başlarken
+Comment=Find what does the job of the programs you know, connect your phone, choose a look
+Comment[tr]=Eskiden kullandıklarının burada karşılığını bul, telefonunu bağla, görünümü seç
+Exec=hale-first-steps
+Icon=org.halelinux.firststeps
+Terminal=false
+StartupNotify=true
+StartupWMClass=org.halelinux.firststeps
+Categories=Utility;
+Keywords=welcome;getting started;help;how to;windows;mac;alternative;instead of;install;apps;word;excel;office;photoshop;whatsapp;exe;
+Keywords[tr]=başlangıç;hoş geldin;yardım;nasıl;windows;mac;alternatif;yerine;program kur;uygulama;word;excel;office;photoshop;whatsapp;exe;

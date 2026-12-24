@@ -113,7 +113,8 @@ impl<'a> Fresh<'a> {
 
     /// Sets the time of the last change and the rights. Disks of other computers may not know them.
     pub fn dress(&self, modified: i64, mode: u32) {
-        let time = Timespec { tv_sec: modified.div_euclid(1_000_000_000), tv_nsec: modified.rem_euclid(1_000_000_000) as _ };
+        let time =
+            Timespec { tv_sec: modified.div_euclid(1_000_000_000), tv_nsec: modified.rem_euclid(1_000_000_000) as _ };
         let _ = fchmod(&self.file, Mode::from_raw_mode(mode & 0o777));
         let _ = futimens(&self.file, &Timestamps { last_access: time, last_modification: time });
     }

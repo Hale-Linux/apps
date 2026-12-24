@@ -86,7 +86,10 @@ impl Content {
     /// Every version of a file, the newest first.
     pub fn versions(&self, path: &Path) -> Vec<Version> {
         let now = self.now.get(path).map(|e| Version { from: From::Now, entry: e.clone() });
-        let old = self.days.iter().filter_map(|(d, all)| Some(Version { from: From::Day(d.clone()), entry: all.get(path)?.clone() }));
+        let old = self
+            .days
+            .iter()
+            .filter_map(|(d, all)| Some(Version { from: From::Day(d.clone()), entry: all.get(path)?.clone() }));
         now.into_iter().chain(old).filter(|v| matches!(v.entry.kept, Kept::File(_))).collect()
     }
 
@@ -116,13 +119,22 @@ pub(crate) mod tests {
             base: "b".into(),
             about,
             now: all(&[("a/x", 1), ("a/y/z", 2), ("tez", 5)]),
-            days: vec![("2026-02-02 10.00.00".into(), all(&[("tez", 4), ("a/silinen", 3)])), ("2026-01-01 10.00.00".into(), all(&[("tez", 3)]))],
+            days: vec![
+                ("2026-02-02 10.00.00".into(), all(&[("tez", 4), ("a/silinen", 3)])),
+                ("2026-01-01 10.00.00".into(), all(&[("tez", 3)])),
+            ],
         };
         let names = |p: &str| {
-            c.list(Path::new(p)).into_iter().map(|l| (l.path.display().to_string(), l.folder, l.size, l.gone)).collect::<Vec<_>>()
+            c.list(Path::new(p))
+                .into_iter()
+                .map(|l| (l.path.display().to_string(), l.folder, l.size, l.gone))
+                .collect::<Vec<_>>()
         };
         assert_eq!(names(""), [("a".into(), Some(2), 3, false), ("tez".into(), None, 5, false)]);
-        assert_eq!(names("a"), [("a/y".into(), Some(1), 2, false), ("a/x".into(), None, 1, false), ("a/silinen".into(), None, 3, true)]);
+        assert_eq!(
+            names("a"),
+            [("a/y".into(), Some(1), 2, false), ("a/x".into(), None, 1, false), ("a/silinen".into(), None, 3, true)]
+        );
         assert_eq!(c.versions(Path::new("tez")).iter().map(|v| v.entry.size).collect::<Vec<_>>(), [5, 4, 3]);
         assert_eq!(c.inside(Path::new("a")).len(), 2);
     }

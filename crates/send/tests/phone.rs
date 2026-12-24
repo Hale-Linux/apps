@@ -47,7 +47,10 @@ impl Computer {
     fn secret(&self) -> Key {
         let text = self.server.as_ref().unwrap().address();
         let text = text.split_once('#').unwrap().1;
-        let value = |c: u8| b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".iter().position(|l| *l == c).unwrap() as u32;
+        let value = |c: u8| {
+            b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".iter().position(|l| *l == c).unwrap()
+                as u32
+        };
         let mut out = Vec::new();
         for four in text.as_bytes().chunks(4) {
             let n = four.iter().fold(0, |n, c| n << 6 | value(*c)) << (6 * (4 - four.len()));
@@ -75,7 +78,8 @@ fn request(at: SocketAddr, text: &str, body: &[u8]) -> (u16, Vec<u8>) {
 }
 
 fn post(at: SocketAddr, path: &str, body: &[u8]) -> (u16, Vec<u8>) {
-    let head = format!("POST {path} HTTP/1.1\r\nHost: {at}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n", body.len());
+    let head =
+        format!("POST {path} HTTP/1.1\r\nHost: {at}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n", body.len());
     request(at, &head, body)
 }
 
@@ -228,7 +232,9 @@ fn strangers_get_nothing() {
         assert_eq!(post(at, "/hello", body).0, 403);
         assert_eq!(post(at, "/m", body).0, 403);
     }
-    let get = |path: &str, host: &str, more: &str| request(at, &format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n{more}\r\n"), b"").0;
+    let get = |path: &str, host: &str, more: &str| {
+        request(at, &format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n{more}\r\n"), b"").0
+    };
     let own = at.to_string();
     assert_eq!(get("/", &own, ""), 200);
     assert_eq!(get("/", "evil.example:4253", ""), 403, "another name for this computer");
@@ -238,7 +244,10 @@ fn strangers_get_nothing() {
     }
     assert_eq!(request(at, "GARBAGE\r\n\r\n", b"").0, 400);
     assert_eq!(request(at, &format!("GET /{} HTTP/1.1\r\n", "a".repeat(9000)), b"").0, 413);
-    assert_eq!(request(at, &format!("POST /m HTTP/1.1\r\nHost: {own}\r\nContent-Length: 99999999999\r\n\r\n"), b"").0, 413);
+    assert_eq!(
+        request(at, &format!("POST /m HTTP/1.1\r\nHost: {own}\r\nContent-Length: 99999999999\r\n\r\n"), b"").0,
+        413
+    );
     assert!(c.ears.try_recv().is_err(), "the window hears nothing of it");
 }
 
@@ -364,7 +373,12 @@ const post = async (path, body) => {
     );
     let path = c.p.write("page.js", script);
     c.hub.offer(&c.p.write("selam.txt", "günaydın")).unwrap();
-    let node = Command::new("node").arg(path).arg(c.server.as_ref().unwrap().address()).stdout(Stdio::piped()).spawn().unwrap();
+    let node = Command::new("node")
+        .arg(path)
+        .arg(c.server.as_ref().unwrap().address())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
     let Event::Knock { name, code } = c.event() else { panic!() };
     assert_eq!(name, "Düğüm");
     c.hub.decide(true);

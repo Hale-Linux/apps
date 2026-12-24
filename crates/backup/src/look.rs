@@ -6,7 +6,11 @@ use crate::{
     restore::From,
     work::To,
 };
-use hale_apps_common::{count, frame, frame::{rows, sheet, way}, time};
+use hale_apps_common::{
+    count, frame,
+    frame::{rows, sheet, way},
+    time,
+};
 use hale_ui::{Item, Words, item, lang::bytes, prelude::*};
 use std::path::Path;
 
@@ -22,8 +26,16 @@ pub fn draw(app: &Backup, env: &Env) -> Node<Msg> {
 fn which(app: &Backup, env: &Env) -> Node<Msg> {
     let all = app.found.iter().flat_map(|(_, all)| all);
     let lines = all.enumerate().map(|(i, (_, about))| {
-        let when = if about.done > 0 { time::ago(about.done, app.now()) } else { t("Tamamlanmamış", "Not completed") };
-        way(&format!("line {i}"), None, same(hale_apps_common::shown(&about.name)), when, Words::default(), Some(Msg::Open(i)))
+        let when =
+            if about.done > 0 { time::ago(about.done, app.now()) } else { t("Tamamlanmamış", "Not completed") };
+        way(
+            &format!("line {i}"),
+            None,
+            same(hale_apps_common::shown(&about.name)),
+            when,
+            Words::default(),
+            Some(Msg::Open(i)),
+        )
     });
     let lines = rows(lines);
     let (state, word, detail) = activity(app);
@@ -55,15 +67,17 @@ fn folder(app: &Backup, path: &Path, env: &Env) -> Node<Msg> {
     let empty = lines.is_empty();
     let left = lines.len().saturating_sub(app.most);
     let all = lines.iter().take(app.most).enumerate().map(|(i, l)| {
-            let detail = match l.folder {
-                _ if l.gone => t("Sonradan silinmiş", "Deleted since"),
-                Some(n) => count(n, "dosya", "file", "files"),
-                None => content.now.get(&l.path).map_or_else(Words::default, |e| time::ago(e.modified / 1_000_000, app.now())),
-            };
-            let sign = if l.folder.is_some() { "/" } else { "" };
-            let title = same(format!("{}{sign}", name(&l.path)));
-            way(&format!("line {i}"), None, title, detail, bytes(l.size), Some(Msg::Enter(i)))
-        });
+        let detail = match l.folder {
+            _ if l.gone => t("Sonradan silinmiş", "Deleted since"),
+            Some(n) => count(n, "dosya", "file", "files"),
+            None => {
+                content.now.get(&l.path).map_or_else(Words::default, |e| time::ago(e.modified / 1_000_000, app.now()))
+            }
+        };
+        let sign = if l.folder.is_some() { "/" } else { "" };
+        let title = same(format!("{}{sign}", name(&l.path)));
+        way(&format!("line {i}"), None, title, detail, bytes(l.size), Some(Msg::Enter(i)))
+    });
     let all = rows(all);
     let top = path.as_os_str().is_empty();
     let when = time::ago(content.about.done, app.now());
@@ -78,21 +92,21 @@ fn folder(app: &Backup, path: &Path, env: &Env) -> Node<Msg> {
     };
     let (state, word, detail) = activity(app);
     let mut parts: Vec<Node<Msg>> = news(app, show(app)).into_iter().collect();
-    parts.push(if empty {
-        frame::lead(t("Burada bir şey yok.", "There is nothing here."))
-    } else {
-        all
-    });
+    parts.push(if empty { frame::lead(t("Burada bir şey yok.", "There is nothing here.")) } else { all });
     if left > 0 {
         let n = hale_apps_common::number(left);
-        parts.push(link(t(format!("Kalan {} tanesini de göster", n.tr), format!("Show the other {}", n.en)), Msg::More).id("more").node());
+        parts.push(
+            link(t(format!("Kalan {} tanesini de göster", n.tr), format!("Show the other {}", n.en)), Msg::More)
+                .id("more")
+                .node(),
+        );
     }
-    let words = if top { t("Hepsini geri getir", "Bring everything back") } else { t("Klasörü geri getir", "Bring this folder back") };
-    let page = sheet("folder", title)
-        .lead(lead)
-        .back(above(path), Msg::Back)
-        .parts(parts)
-        .state(state, word, detail);
+    let words = if top {
+        t("Hepsini geri getir", "Bring everything back")
+    } else {
+        t("Klasörü geri getir", "Bring this folder back")
+    };
+    let page = sheet("folder", title).lead(lead).back(above(path), Msg::Back).parts(parts).state(state, word, detail);
     ways_back(app, page, words, lines.iter().any(|l| !l.gone), env).draw(env)
 }
 
@@ -113,7 +127,8 @@ fn file(app: &Backup, path: &Path, env: &Env) -> Node<Msg> {
             let title = match &v.from {
                 From::Now => t("Yedekteki son hâli", "Latest in the backup"),
                 From::Day(day) => {
-                    let (d, clock) = (day.get(..10).unwrap_or(day), day.get(11..16).unwrap_or_default().replace('.', ":"));
+                    let (d, clock) =
+                        (day.get(..10).unwrap_or(day), day.get(11..16).unwrap_or_default().replace('.', ":"));
                     let d = d.split('-').rev().collect::<Vec<_>>().join(".");
                     t(format!("{d} {clock} öncesi"), format!("Before {d} {clock}"))
                 }

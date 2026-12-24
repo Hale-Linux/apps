@@ -1,5 +1,9 @@
 //! One run of the backup.
 
+mod told;
+
+pub use told::*;
+
 use crate::{
     copy::{Fault, Fresh, sum},
     names,
@@ -25,83 +29,6 @@ const SAFE_FILES: u32 = 256;
 /// Old versions that are younger than this are never deleted to make room: 30 days.
 const YOUNG: i64 = 30 * 86_400_000;
 
-/// Why something is not in the backup.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Why {
-    /// It kept changing.
-    Changing,
-    /// It could not be read.
-    Unreadable,
-    /// The disk only takes files up to 4 GB.
-    TooLarge,
-    /// The disk did not take it.
-    Refused,
-}
-
-/// How a run ended.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum End {
-    /// Everything is there, apart from what is listed as skipped.
-    Done,
-    /// Somebody stopped it. The next run goes on from there.
-    Stopped,
-    /// The disk is full; so much more is needed.
-    Full(u64),
-    /// The disk went away.
-    Gone,
-    /// The home folder could not be read.
-    NoHome,
-}
-
-/// What came of a run.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Outcome {
-    /// How it ended.
-    pub end: End,
-    /// How many files were copied.
-    pub copied: usize,
-    /// Their sizes.
-    pub bytes: u64,
-    /// How many files are in the backup now.
-    pub files: usize,
-    /// What is not in it, and why.
-    pub skipped: Vec<(PathBuf, Why)>,
-    /// How many files were kept as old versions.
-    pub retired: usize,
-    /// How many old days were deleted to make room.
-    pub dropped: usize,
-}
-
-/// How far a run is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Progress {
-    /// So many files were looked at.
-    Looking(usize),
-    /// So many bytes of so many are copied.
-    Copying(u64, u64),
-}
-
-/// What is taken along.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Choice {
-    /// The settings and data of apps, too.
-    pub settings: bool,
-}
-
-/// Whether a folder is looked into.
-pub fn is_taken(path: &Path, choice: Choice) -> bool {
-    let name = path.file_name().unwrap_or_default().as_bytes();
-    let first = path.components().next().map(|c| c.as_os_str().as_bytes()).unwrap_or_default();
-    if !first.starts_with(b".") {
-        return true;
-    }
-    if !choice.settings || [&b".cache"[..], b"cache", b"Cache", b"CacheStorage", b"Code Cache", b"GPUCache"].contains(&name) {
-        return false;
-    }
-    let skipped = [".local/share/Trash", ".local/share/flatpak", ".local/state", ".local/share/baloo"];
-    !skipped.iter().any(|s| path == Path::new(s))
-}
-
 struct Run<'a> {
     home: &'a Root,
     store: &'a mut Store,
@@ -121,12 +48,32 @@ struct Run<'a> {
 }
 
 /// Brings the backup up to date.
-pub fn run(home: &Root, store: &mut Store, choice: Choice, now: i64, stop: &Stop, tell: &mut dyn FnMut(Progress)) -> Outcome {
+pub fn run(
+    home: &Root,
+    store: &mut Store,
+    choice: Choice,
+    now: i64,
+    stop: &Stop,
+    tell: &mut dyn FnMut(Progress),
+) -> Outcome {
     let out = Outcome { end: End::Done, copied: 0, bytes: 0, files: 0, skipped: vec![], retired: 0, dropped: 0 };
     let day = day_name(now);
     let fat = rustix::fs::fstatfs(store.disk.as_folder()).is_ok_and(|s| s.f_type as u32 == 0x4d44);
     let mut run = Run {
-        home, store, stop, tell, now, day, out, lying: HashMap::new(), done: 0, total: 0, unsafe_bytes: 0, unsafe_files: 0, serial: 0, fat,
+        home,
+        store,
+        stop,
+        tell,
+        now,
+        day,
+        out,
+        lying: HashMap::new(),
+        done: 0,
+        total: 0,
+        unsafe_bytes: 0,
+        unsafe_files: 0,
+        serial: 0,
+        fat,
     };
     let end = run.go(choice);
     run.out.end = end;
@@ -241,7 +188,9 @@ impl Run<'_> {
             self.stop,
             |_| true,
             |f| {
-                if f.kind != Kind::Folder && let Ok(p) = f.path.strip_prefix(&files) {
+                if f.kind != Kind::Folder
+                    && let Ok(p) = f.path.strip_prefix(&files)
+                {
                     lying.insert(p.to_owned(), f.identity.size);
                 }
             },
@@ -339,7 +288,13 @@ impl Run<'_> {
     fn take(&mut self, f: &Found, at: &Path) -> Result<(), End> {
         if f.kind == Kind::Link {
             let Some(to) = self.link(f) else { return Ok(()) };
-            let entry = Entry { stored: at.to_owned(), size: 0, modified: f.identity.modified, mode: 0o777, kept: Kept::Link(to) };
+            let entry = Entry {
+                stored: at.to_owned(),
+                size: 0,
+                modified: f.identity.modified,
+                mode: 0o777,
+                kept: Kept::Link(to),
+            };
             return self.replace(f, |run| run.store.put(f.path.clone(), entry)).map(drop);
         }
         if self.fat && f.identity.size >= 1 << 32 {
@@ -399,10 +354,19 @@ impl Run<'_> {
         // Something that nobody noted lies there, perhaps because the notes were lost. If it is this very
         // file, a note is all it needs.
         let known = self.store.entries.get(&f.path).is_some_and(|e| e.stored == at);
-        if !known && self.lying.get(at) == Some(&is.identity.size) && let Ok(there) = self.store.disk.read(&whole) {
+        if !known
+            && self.lying.get(at) == Some(&is.identity.size)
+            && let Ok(there) = self.store.disk.read(&whole)
+        {
             let (a, b) = (sum(&file, self.stop, &mut |_| {})?, sum(&there, self.stop, &mut |_| {})?);
             if a == b {
-                let entry = Entry { stored: at.to_owned(), size: is.identity.size, modified: is.identity.modified, mode: is.mode & 0o777, kept: Kept::File(a) };
+                let entry = Entry {
+                    stored: at.to_owned(),
+                    size: is.identity.size,
+                    modified: is.identity.modified,
+                    mode: is.mode & 0o777,
+                    kept: Kept::File(a),
+                };
                 return self.store.put(f.path.clone(), entry).map_err(Fault::Target);
             }
         }

@@ -49,7 +49,8 @@ pub fn path(text: &str) -> Option<PathBuf> {
     let mut i = 0;
     while i < b.len() {
         if b[i] == b'%'
-            && let (Some(high), Some(low)) = (b.get(i + 1).copied().and_then(digit), b.get(i + 2).copied().and_then(digit))
+            && let (Some(high), Some(low)) =
+                (b.get(i + 1).copied().and_then(digit), b.get(i + 2).copied().and_then(digit))
         {
             out.push(high << 4 | low);
             i += 3;
@@ -74,14 +75,17 @@ fn one(name: &[u8]) -> String {
         }
     }
     let stem = out.split('.').next().unwrap_or_default().trim_end().to_ascii_uppercase();
-    let numbered = |p: &str| stem.strip_prefix(p).is_some_and(|n| n.len() == 1 && n != "0" && digit(n.as_bytes()[0]).is_some_and(|d| d < 10));
+    let numbered = |p: &str| {
+        stem.strip_prefix(p).is_some_and(|n| n.len() == 1 && n != "0" && digit(n.as_bytes()[0]).is_some_and(|d| d < 10))
+    };
     if ["CON", "PRN", "AUX", "NUL"].contains(&stem.as_str()) || numbered("COM") || numbered("LPT") {
         let first = out.remove(0);
         out.insert_str(0, &format!("%{:02X}", first as u32));
     }
     if out.len() > LONGEST {
         let sum = blake3::hash(name).to_hex();
-        let end = Path::new(&out).extension().and_then(|e| e.to_str()).filter(|e| e.len() <= 12).map(|e| format!(".{e}"));
+        let end =
+            Path::new(&out).extension().and_then(|e| e.to_str()).filter(|e| e.len() <= 12).map(|e| format!(".{e}"));
         let end = end.unwrap_or_default();
         let keep = hale_apps_common::files::cut(out.as_ref(), LONGEST - 9 - end.len());
         out = format!("{}~{}{end}", keep.to_string_lossy(), &sum[..8]);

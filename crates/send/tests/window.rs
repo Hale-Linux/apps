@@ -28,7 +28,13 @@ impl Fake {
 }
 
 fn network() -> Network {
-    Network { uuid: "u".into(), name: "Ev Wi-Fi".into(), wifi: true, open: false, address: Address { ip: [192, 168, 1, 20].into(), prefix: 24 } }
+    Network {
+        uuid: "u".into(),
+        name: "Ev Wi-Fi".into(),
+        wifi: true,
+        open: false,
+        address: Address { ip: [192, 168, 1, 20].into(), prefix: 24 },
+    }
 }
 
 fn serving(door: Door) -> Standing {

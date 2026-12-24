@@ -296,7 +296,8 @@ fn opened(home: &Root) -> HashSet<PathBuf> {
         let _ = file.take(16 << 20).read_to_string(&mut text);
     }
     let addresses = text.split("href=\"").skip(1).filter_map(|r| r.split('"').next());
-    let paths = addresses.filter_map(|a| hale_apps_common::portal::path_of(&a.replace("&amp;", "&").replace("&apos;", "'")));
+    let paths =
+        addresses.filter_map(|a| hale_apps_common::portal::path_of(&a.replace("&amp;", "&").replace("&apos;", "'")));
     paths.filter_map(|p| p.strip_prefix(home.path()).ok().map(Path::to_owned)).collect()
 }
 

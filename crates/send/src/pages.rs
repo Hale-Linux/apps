@@ -96,7 +96,9 @@ fn code(app: &Send, n: &Network, door: Door, env: &Env) -> Node<Msg> {
     let side = (env.height - 330.0).clamp(168.0, 330.0);
     let code = app.code((side * env.scale) as u32).map(|p| picture(&p).radius(4.0).clip());
     let line = |n: &str, words: Words| {
-        row([text(same(n.to_owned())).medium().ink(Ink::Accent).width(22.0), text(words).width(FILL)]).gap(8.0).width(FILL)
+        row([text(same(n.to_owned())).medium().ink(Ink::Accent).width(22.0), text(words).width(FILL)])
+            .gap(8.0)
+            .width(FILL)
     };
     let mut help = vec![
         line("1", t("Telefonun kamerasını aç, koda tut.", "Open the camera of your phone and point it at the code.")),
@@ -105,14 +107,20 @@ fn code(app: &Send, n: &Network, door: Door, env: &Env) -> Node<Msg> {
     ];
     if app.waiting() > 0 {
         let n = count(app.waiting(), "dosya", "file", "files");
-        help.push(frame::lead(t(format!("Bağlanınca {} telefona sunulur.", n.tr), format!("{} will be offered to the phone.", n.en))));
+        help.push(frame::lead(t(
+            format!("Bağlanınca {} telefona sunulur.", n.tr),
+            format!("{} will be offered to the phone.", n.en),
+        )));
     }
     help.push(small(t(
         format!("Açılmıyorsa: telefon da “{}” ağında mı? Misafir ağları cihazları birbirinden ayırır.", n.name),
         format!("It does not open? The phone has to be in “{}”, too. Guest networks keep devices apart.", n.name),
     )));
     if door == Door::Unknown {
-        help.push(small(t("Güvenlik duvarına bakılamadı; bağlantıyı o da engelliyor olabilir.", "The firewall could not be checked; it may also be in the way.")));
+        help.push(small(t(
+            "Güvenlik duvarına bakılamadı; bağlantıyı o da engelliyor olabilir.",
+            "The firewall could not be checked; it may also be in the way.",
+        )));
     }
     let help = column(help).gap(12.0).width(FILL);
     let both = if env.width >= 700.0 {
@@ -126,7 +134,11 @@ fn code(app: &Send, n: &Network, door: Door, env: &Env) -> Node<Msg> {
         .lead(t("Uygulama, kablo ya da hesap gerekmez.", "No app, no cable, no account."))
         .parts(parts)
         .state(RingState::Waiting, t("Telefonunu bekliyor", "Waiting for your phone"), Words::default());
-    let page = if env.width >= 760.0 { page.right(link(t("Bağlantıyı kopyala", "Copy the link"), Msg::CopyAddress).id("copy address")) } else { page };
+    let page = if env.width >= 760.0 {
+        page.right(link(t("Bağlantıyı kopyala", "Copy the link"), Msg::CopyAddress).id("copy address"))
+    } else {
+        page
+    };
     page.right(link(t("Yeni kod", "New code"), Msg::Again).id("again")).draw(env)
 }
 
@@ -148,16 +160,26 @@ fn compare(name: &str, number: u16, env: &Env) -> Node<Msg> {
 fn line(i: usize, t_: &Transfer) -> Node<Msg> {
     let size = bytes(t_.size);
     let (detail, right) = match &t_.how {
-        How::Offered => (t("Telefonda indirilmeyi bekliyor", "Waits on the phone to be fetched"), t("Vazgeç", "Take back")),
+        How::Offered => {
+            (t("Telefonda indirilmeyi bekliyor", "Waits on the phone to be fetched"), t("Vazgeç", "Take back"))
+        }
         How::Moving(done) => {
             let d = bytes(*done);
             (t(format!("{} / {}", d.tr, size.tr), format!("{} of {}", d.en, size.en)), t("Durdur", "Stop"))
         }
-        How::Arrived(Some(_)) => (t(format!("Geldi, {}", size.tr), format!("Arrived, {}", size.en)), t("Göster", "Show")),
-        How::Arrived(None) => (t(format!("Telefona gitti, {}", size.tr), format!("On the phone, {}", size.en)), Words::default()),
+        How::Arrived(Some(_)) => {
+            (t(format!("Geldi, {}", size.tr), format!("Arrived, {}", size.en)), t("Göster", "Show"))
+        }
+        How::Arrived(None) => {
+            (t(format!("Telefona gitti, {}", size.tr), format!("On the phone, {}", size.en)), Words::default())
+        }
         How::Failed(Fail::Full) => (t("Gelmedi, diskte yer yok", "Did not arrive, the disk is full"), Words::default()),
-        How::Failed(Fail::Changed) => (t("Gitmedi, dosya değişti ya da silindi", "Not sent, the file was changed or deleted"), Words::default()),
-        How::Failed(Fail::Refused) => (t("Gelmedi, klasöre yazılamadı", "Did not arrive, the folder did not take it"), Words::default()),
+        How::Failed(Fail::Changed) => {
+            (t("Gitmedi, dosya değişti ya da silindi", "Not sent, the file was changed or deleted"), Words::default())
+        }
+        How::Failed(Fail::Refused) => {
+            (t("Gelmedi, klasöre yazılamadı", "Did not arrive, the folder did not take it"), Words::default())
+        }
         How::Failed(Fail::Stopped) => (t("Yarıda kaldı", "Not finished"), Words::default()),
     };
     let on = (!right.is_empty()).then_some(Msg::Line(i));
@@ -174,20 +196,34 @@ fn history(app: &Send) -> Option<Node<Msg>> {
 }
 
 fn inside(app: &Send, name: &str, env: &Env) -> Node<Msg> {
-    let title = if name.is_empty() { t("Telefonun bağlı.", "Your phone is connected.") } else { t(format!("{name} bağlı."), format!("{name} is connected.")) };
+    let title = if name.is_empty() {
+        t("Telefonun bağlı.", "Your phone is connected.")
+    } else {
+        t(format!("{name} bağlı."), format!("{name} is connected."))
+    };
     let folder = shown(&app.folder.file_name().unwrap_or_default().to_string_lossy());
     let mut parts: Vec<Node<Msg>> = note_of(app).into_iter().collect();
     if let Some(text_) = &app.text {
         let short: String = text_.chars().take(600).collect();
         let mut links = vec![link(t("Kopyala", "Copy"), Msg::CopyText).id("copy text").size(15.0).node()];
         if is_web(text_.trim()) {
-            links.insert(0, link(t("Tarayıcıda aç", "Open in the browser"), Msg::Browse).id("browse").size(15.0).node());
+            links
+                .insert(0, link(t("Tarayıcıda aç", "Open in the browser"), Msg::Browse).id("browse").size(15.0).node());
         }
         let shown = text(same(short)).lines(6).max_width(frame::READABLE);
-        parts.push(column([group(t("Telefondan gelen yazı", "Text from the phone")), shown, row(links).gap(24.0)]).gap(8.0).width(FILL));
+        parts.push(
+            column([group(t("Telefondan gelen yazı", "Text from the phone")), shown, row(links).gap(24.0)])
+                .gap(8.0)
+                .width(FILL),
+        );
     }
     parts.extend(history(app));
-    let write = field("write", t("Telefona yazı ya da bağlantı gönder", "Send text or a link to the phone"), app.typed.clone(), Msg::Write);
+    let write = field(
+        "write",
+        t("Telefona yazı ya da bağlantı gönder", "Send text or a link to the phone"),
+        app.typed.clone(),
+        Msg::Write,
+    );
     parts.push(write.limit(4000).on_submit(Msg::Say).node().width(FILL).max_width(820.0));
     parts.push(rows([
         way(
@@ -198,7 +234,14 @@ fn inside(app: &Send, name: &str, env: &Env) -> Node<Msg> {
             Words::default(),
             Some(Msg::ShowFolder),
         ),
-        way("folder", None, t("Başka klasör seç", "Choose another folder"), Words::default(), Words::default(), Some(Msg::Folder)),
+        way(
+            "folder",
+            None,
+            t("Başka klasör seç", "Choose another folder"),
+            Words::default(),
+            Words::default(),
+            Some(Msg::Folder),
+        ),
     ]));
     let moving = app.list.iter().filter(|t| matches!(t.how, How::Moving(_))).count();
     let (state, word) = if moving > 0 {
@@ -207,7 +250,10 @@ fn inside(app: &Send, name: &str, env: &Env) -> Node<Msg> {
         (RingState::Idle, t("Bağlı", "Connected"))
     };
     sheet("inside", title)
-        .lead(t("Telefondan fotoğraf seçebilir ya da buradan dosya gönderebilirsin.", "Choose photos on the phone, or send files from here."))
+        .lead(t(
+            "Telefondan fotoğraf seçebilir ya da buradan dosya gönderebilirsin.",
+            "Choose photos on the phone, or send files from here.",
+        ))
         .parts(parts)
         .state(state, word, Words::default())
         .right(link(t("Bağlantıyı kes", "Disconnect"), Msg::Again).id("again"))

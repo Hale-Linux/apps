@@ -159,7 +159,13 @@ impl Send {
             }
             Event::Left => {
                 self.guest = Guest::None;
-                self.news = Some((Tone::Care, t("Telefon ayrıldı. Kodu yeniden okutabilirsin.", "The phone has left. You can scan the code again.")));
+                self.news = Some((
+                    Tone::Care,
+                    t(
+                        "Telefon ayrıldı. Kodu yeniden okutabilirsin.",
+                        "The phone has left. You can scan the code again.",
+                    ),
+                ));
                 for t in self.list.iter_mut().filter(|t| !t.out && matches!(t.how, How::Moving(_))) {
                     t.how = How::Failed(Fail::Stopped);
                 }

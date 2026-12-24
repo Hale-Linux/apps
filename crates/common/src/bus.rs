@@ -134,7 +134,13 @@ impl Buses {
     /// Calls `act` when something was said that fits the rules, on a thread where it may take its time and
     /// ask on. One change brings many signals: it waits for `rest` and is called once for all of them. It
     /// says whether it wants to hear more.
-    pub fn changes(&self, which: Which, rules: Vec<String>, rest: Duration, mut act: impl FnMut() -> bool + Send + 'static) {
+    pub fn changes(
+        &self,
+        which: Which,
+        rules: Vec<String>,
+        rest: Duration,
+        mut act: impl FnMut() -> bool + Send + 'static,
+    ) {
         let (say, ears) = channel();
         let started = thread::Builder::new().name("changes".into()).spawn(move || {
             while ears.recv().is_ok() {

@@ -170,7 +170,10 @@ mod tests {
         let used: HashSet<_> = t.used.iter().flat_map(|u| &u.apps).collect();
         assert_eq!(used.len(), t.apps.len(), "no app without a use");
         for a in t.apps.keys() {
-            assert!(a.split('.').count() >= 3 && a.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c)), "{a}");
+            assert!(
+                a.split('.').count() >= 3 && a.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c)),
+                "{a}"
+            );
         }
     }
 

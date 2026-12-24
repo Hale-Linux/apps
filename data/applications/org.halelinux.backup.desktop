@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Backup
+Name[tr]=Yedek
+GenericName=Copy your files to a disk
+GenericName[tr]=Dosyalarını bir diske yedekle
+Comment=Copy your files to a USB disk and bring back what you need
+Comment[tr]=Dosyalarını bir USB diske kopyala, istediğini geri getir
+Exec=hale-backup
+Icon=org.halelinux.backup
+Terminal=false
+StartupNotify=true
+StartupWMClass=org.halelinux.backup
+Categories=Utility;Archiving;
+Keywords=back up;usb;external drive;stick;restore;bring back;deleted file;recover;older version;time machine;
+Keywords[tr]=yedekle;yedek al;yedekleme;usb;harici disk;flash bellek;geri getir;geri yükle;silinen dosya;kurtar;eski sürüm;time machine;
