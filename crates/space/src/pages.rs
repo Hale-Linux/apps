@@ -67,7 +67,7 @@ fn looking(app: &Space, env: &Env) -> Node<Msg> {
         return sheet("failed", t("Dosyalarına bakılamadı.", "Your files could not be looked at."))
             .lead(t("Hiçbir şey değişmedi. Biraz sonra yeniden dene.", "Nothing was changed. Try again in a moment."))
             .state(RingState::Failed, Words::default(), Words::default())
-            .right(action(t("Yeniden bak", "Look again"), Msg::Look))
+            .right(action(t("Yeniden bak", "Look again"), Msg::Look).id("again"))
             .draw(env);
     }
     sheet("looking", t("Diskte ne var, bakılıyor.", "Looking at what is on the disk."))
@@ -378,7 +378,7 @@ fn list(app: &Space, env: &Env) -> Node<Msg> {
         if env.width >= 760.0 {
             page = page.right(link(t("Göster", "Show"), Msg::Show).id("show").enabled(on));
         }
-        page = page.right(action(t("Çöp kutusuna taşı", "Move to trash"), Msg::Throw).enabled(on));
+        page = page.right(action(t("Çöp kutusuna taşı", "Move to trash"), Msg::Throw).id("throw").enabled(on));
     }
     page.draw(env)
 }

@@ -2,6 +2,7 @@
 
 use hale_apps_common::{
     bus::Buses,
+    presses::presses,
     testing::{Daemon, Place, Play, every_way, follows_the_desktop},
 };
 use hale_first_steps::{
@@ -190,6 +191,58 @@ fn the_services_hear_what_the_contract_says() {
 #[test]
 fn it_follows_night_and_day() {
     follows_the_desktop(Steps::new(Box::new(Fake::default())), Msg::Looks, |_| {});
+}
+
+#[test]
+fn everything_on_every_page_can_be_pressed() {
+    let page = |name: &str, all: &[Msg], table: &[(&str, &str)]| {
+        let app = || Steps::new(Box::new(Fake::default()));
+        presses(name, app, |m| format!("{m:?}"), |play| all.iter().for_each(|m| play.tell(m.clone())), table);
+    };
+    let home = [
+        ("programs", "Go(Programs)"),
+        ("phone", r#"Run("hale-send")"#),
+        ("looks", "Go(Looks)"),
+        ("memo", "Go(Memo)"),
+        ("close", "Close"),
+    ];
+    page("home", &[], &home);
+    let play = open().0;
+    let used = |id: &str| Msg::Go(Page::Program(of(&play, id)));
+    // Every line of the whole list leads to its own page.
+    let all = play.stage.app().table.used.iter().enumerate();
+    let all: Vec<_> = all.map(|(i, u)| (format!("used {}", u.id), format!("Go(Program({i}))"))).collect();
+    let lines = all.iter().map(|(id, says)| (&**id, &**says)).chain([("back", "Back"), ("search", "Type(")]);
+    page("programs", &[Msg::Go(Page::Programs)], &lines.collect::<Vec<_>>());
+    let nobody = [("back", "Back"), ("search", "Type("), ("store", r#"Run("plasma-discover")"#), ("memo", "Go(Memo)")];
+    page("unknown", &[Msg::Go(Page::Programs), Msg::Type("qwertz".into())], &nobody);
+    let shop = [
+        ("back", "Back"),
+        ("app org.gimp.GIMP", r#"Install("org.gimp.GIMP")"#),
+        ("app org.kde.krita", r#"Open("org.kde.krita")"#),
+    ];
+    let krita = Msg::Told(Told::Installed(vec!["org.kde.krita".into()]));
+    page("photoshop", &[used("photoshop"), krita], &shop);
+    let looks = [("back", "Back"), ("auto", "Look(Auto)"), ("day", "Look(Day)"), ("night", "Look(Night)")];
+    page("looks", &[Msg::Go(Page::Looks)], &looks);
+    page("memo", &[Msg::Go(Page::Memo)], &[("back", "Back"), ("open memo", "Memo")]);
+}
+
+/// Every program in the table has a page with something on it that can be pressed.
+#[test]
+fn every_program_leads_somewhere() {
+    let (mut play, _) = open();
+    for i in 0..play.stage.app().table.used.len() {
+        play.tell(Msg::Go(Page::Program(i)));
+        let u = play.stage.app().table.used[i].clone();
+        let own = u.run.as_ref().map(|r| format!("run {}", r.program));
+        let apps = u.apps.iter().map(|a| format!("app {a}"));
+        let web = u.web.as_ref().map(|_| "web".to_owned());
+        for id in own.into_iter().chain(apps).chain(web) {
+            let there = play.stage.reach().iter().any(|r| r.id == (&*id).into());
+            assert!(there, "{}: {id} cannot be pressed", u.id);
+        }
+    }
 }
 
 #[test]

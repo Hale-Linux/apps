@@ -2,23 +2,26 @@
 
 use hale_apps_common::{
     bus::Buses,
-    testing::{Daemon, Place},
+    testing::{Daemon, Place, Play},
 };
-use hale_send::work::{Ask, Backend, Computer, Door, Places, Standing, Told, Window};
-use hale_ui::Lang;
+use hale_send::{
+    app::Send,
+    work::{Ask, Backend, Computer, Door, Places, Standing, Told, Window},
+};
+use hale_ui::{Code, Lang};
 use std::{
     collections::HashMap,
     fs,
     io::{Read, Write},
     net::{IpAddr, Ipv4Addr, TcpStream, UdpSocket},
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, PoisonError,
         mpsc::{Receiver, channel},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 use zbus::{
-    block_on,
+    Connection, block_on,
     connection::Builder,
     interface,
     object_server::SignalEmitter,
@@ -33,6 +36,9 @@ const CONFIG: &str = "/org/freedesktop/NetworkManager/IP4Config/1";
 fn path(p: &str) -> OwnedObjectPath {
     p.try_into().unwrap()
 }
+
+/// Both tests need the one port of this program.
+static PORT: Mutex<()> = Mutex::new(());
 
 struct Manager;
 
@@ -144,14 +150,7 @@ fn standing(ears: &Receiver<Told>) -> Standing {
     }
 }
 
-#[test]
-fn only_a_trusted_network_gets_the_page() {
-    let Some(ip) = own() else {
-        eprintln!("left out: this computer is in no private network");
-        return;
-    };
-    let (p, daemon) = (Place::new("network"), Daemon::start("network"));
-    let (locked, asked) = (Arc::new(Mutex::new(true)), Arc::new(Mutex::new(Vec::new())));
+fn services(daemon: &Daemon, ip: Ipv4Addr, locked: &Arc<Mutex<bool>>, asked: &Arc<Mutex<Vec<String>>>) -> Connection {
     let service = Builder::address(&*daemon.address)
         .name("org.freedesktop.NetworkManager")
         .name("org.halelinux.System1")
@@ -160,7 +159,28 @@ fn only_a_trusted_network_gets_the_page() {
         .serve_at(CONFIG, Config(ip))
         .serve_at(POINT, Point(locked.clone()))
         .serve_at("/org/halelinux/System1", Haled(asked.clone()));
-    let service = block_on(service.build()).unwrap();
+    block_on(service.build()).unwrap()
+}
+
+/// What a browser gets that opens the page.
+fn fetch(ip: Ipv4Addr) -> String {
+    let mut s = TcpStream::connect((ip, 4253)).unwrap();
+    write!(s, "GET / HTTP/1.1\r\nHost: {ip}:4253\r\nConnection: close\r\n\r\n").unwrap();
+    let mut page = String::new();
+    s.read_to_string(&mut page).unwrap();
+    page
+}
+
+#[test]
+fn only_a_trusted_network_gets_the_page() {
+    let Some(ip) = own() else {
+        eprintln!("left out: this computer is in no private network");
+        return;
+    };
+    let _port = PORT.lock().unwrap_or_else(PoisonError::into_inner);
+    let (p, daemon) = (Place::new("network"), Daemon::start("network"));
+    let (locked, asked) = (Arc::new(Mutex::new(true)), Arc::new(Mutex::new(Vec::new())));
+    let service = services(&daemon, ip, &locked, &asked);
     // Nobody else on this computer has the port that the firewall is asked for, so the tests take it, too.
     let places = Places { home: p.at("home"), memory: p.at("state/send.json"), port: 4253 };
     let mut window = Window(Computer::new(Some(places), Buses::at(&daemon.address)));
@@ -184,10 +204,7 @@ fn only_a_trusted_network_gets_the_page() {
     }
     assert_eq!(*asked.lock().unwrap(), ["firewall_add_port 4253/tcp"]);
 
-    let mut s = TcpStream::connect((ip, 4253)).unwrap();
-    write!(s, "GET / HTTP/1.1\r\nHost: {ip}:4253\r\nConnection: close\r\n\r\n").unwrap();
-    let mut page = String::new();
-    s.read_to_string(&mut page).unwrap();
+    let page = fetch(ip);
     assert!(page.starts_with("HTTP/1.1 200") && page.contains("/page.js"));
     assert!(fs::read_to_string(p.at("state/send.json")).unwrap().contains("home-1"));
 
@@ -203,4 +220,51 @@ fn only_a_trusted_network_gets_the_page() {
     assert!(matches!(standing(&ears), Standing::OpenWifi(_)), "noticed without asking");
     assert!(TcpStream::connect((ip, 4253)).is_err());
     drop(window);
+}
+
+/// Waits until a text is on the page; the answers come from other threads.
+#[track_caller]
+fn wait(play: &mut Play<Send>, text: &str) {
+    let end = Instant::now() + Duration::from_secs(20);
+    while !play.has(text) && Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(20));
+        play.stage.advance(20.0);
+    }
+    play.shows(text);
+}
+
+/// The whole way that a person goes when Send is opened for the first time, with nothing but the buttons:
+/// once with the mouse and once with Enter.
+#[test]
+fn from_the_question_to_the_page_through_the_window() {
+    let Some(ip) = own() else {
+        eprintln!("left out: this computer is in no private network");
+        return;
+    };
+    let _port = PORT.lock().unwrap_or_else(PoisonError::into_inner);
+    for by_key in [false, true] {
+        let name = format!("window-{by_key}");
+        let (p, daemon) = (Place::new(&name), Daemon::start(&name));
+        let (locked, asked) = (Arc::new(Mutex::new(true)), Arc::new(Mutex::new(Vec::new())));
+        let _service = services(&daemon, ip, &locked, &asked);
+        let places = Places { home: p.at("home"), memory: p.at("state/send.json"), port: 4253 };
+        let window = Window(Computer::new(Some(places), Buses::at(&daemon.address)));
+        let mut play = Play::usual(Send::new(Box::new(window), vec![]));
+        let press = |play: &mut Play<Send>, id| if by_key { play.stage.press(Code::Enter) } else { play.press(id) };
+
+        wait(&mut play, "“Ev” senin ağın mı?");
+        assert!(TcpStream::connect((ip, 4253)).is_err(), "nothing is served yet");
+        assert!(!p.at("state/send.json").exists());
+        press(&mut play, "trust");
+        wait(&mut play, "Telefonuna bir kapı açılmalı.");
+        assert!(fs::read_to_string(p.at("state/send.json")).unwrap().contains("home-1"));
+        assert!(asked.lock().unwrap().is_empty(), "the firewall is only changed when somebody says so");
+        press(&mut play, "door");
+        wait(&mut play, "Telefonunla bu kodu okut.");
+        assert_eq!(*asked.lock().unwrap(), ["firewall_add_port 4253/tcp"]);
+        let page = fetch(ip);
+        assert!(page.starts_with("HTTP/1.1 200") && page.contains("/page.js"));
+        drop(play);
+        assert!(TcpStream::connect((ip, 4253)).is_err(), "the page goes with the window");
+    }
 }

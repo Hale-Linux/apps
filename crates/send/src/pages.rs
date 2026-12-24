@@ -43,7 +43,7 @@ pub fn draw(app: &Send, env: &Env) -> Node<Msg> {
             .lead(why)
             .state(RingState::Failed, none(), none())
             .right(link(t("Klasör seç", "Choose a folder"), Msg::Folder).id("folder"))
-            .right(action(t("Yeniden dene", "Try again"), Msg::Again))
+            .right(action(t("Yeniden dene", "Try again"), Msg::Again).id("again"))
             .draw(env),
         (Some(Standing::Serving(_, _, Door::Shut)), Guest::None) => door(app, env),
         (Some(Standing::Serving(n, _, d)), Guest::None) => code(app, n, *d, env),

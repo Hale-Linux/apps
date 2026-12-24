@@ -8,6 +8,8 @@ pub mod frame;
 pub mod haled;
 pub mod looks;
 pub mod portal;
+#[cfg(feature = "testing")]
+pub mod presses;
 pub mod run;
 pub mod stop;
 #[cfg(feature = "testing")]

@@ -11,7 +11,7 @@ use crate::{
     store::{About, Entry},
     work::{Ask, Backend, Tell, To, Told, is_ready},
 };
-use hale_apps_common::looks::Looks;
+use hale_apps_common::{frame::page as page_top, looks::Looks};
 use hale_ui::{Secret, Words, prelude::*};
 use std::{path::PathBuf, sync::Arc};
 
@@ -217,7 +217,7 @@ impl Backup {
         self.password = Default::default();
         cx.unfocus();
         cx.to_top("list");
-        cx.to_top("folder");
+        cx.to_top(page_top("folder"));
         if matches!(self.page, Page::Unlock | Page::Prepare) {
             cx.focus("password");
         }

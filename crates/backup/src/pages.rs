@@ -191,7 +191,9 @@ fn unlock(app: &Backup, env: &Env) -> Node<Msg> {
         .parts(news(app, None).into_iter().chain([field]))
         .state(state, word, detail)
         .right(
-            action(t("Kilidini aç", "Unlock"), Msg::Unlock).enabled(!app.password.0.is_empty() && app.doing.is_none()),
+            action(t("Kilidini aç", "Unlock"), Msg::Unlock)
+                .id("unlock")
+                .enabled(!app.password.0.is_empty() && app.doing.is_none()),
         )
         .draw(env)
 }

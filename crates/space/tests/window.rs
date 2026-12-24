@@ -2,6 +2,7 @@
 
 use hale_apps_common::{
     files::Identity,
+    presses::presses,
     testing::{Play, every_way, follows_the_desktop},
 };
 use hale_space::{
@@ -180,6 +181,40 @@ fn it_follows_night_and_day() {
         play.tell(Msg::All);
         play.tell(Msg::Throw);
     });
+}
+
+#[test]
+fn everything_on_every_page_can_be_pressed() {
+    let page = |name: &str, all: &[Msg], table: &[(&str, &str)]| {
+        let app = || Space::new(Box::new(Fake::default()));
+        presses(name, app, |m| format!("{m:?}"), |play| all.iter().for_each(|m| play.tell(m.clone())), table);
+    };
+    let found = || told(Told::Report(Some(Box::new(report()))));
+    let home = [
+        ("films", "Go(Films)"),
+        ("large", "Go(Large)"),
+        ("still", "Go(Still)"),
+        ("copies", "Go(Copies)"),
+        ("left", "Go(Left)"),
+        ("trash", "Go(Trash)"),
+        ("apps", "ShowApps"),
+        ("look", "Look"),
+    ];
+    page("home", &[found()], &home);
+    page("failed", &[told(Told::Report(None))], &[("again", "Look")]);
+    for open in [Page::Films, Page::Large, Page::Still, Page::Copies, Page::Left] {
+        let nothing = [("back", "Go(Home)"), ("all", "All"), ("list", "Toggle(0)")];
+        page("list", &[found(), Msg::Go(open)], &nothing);
+        let some = [nothing.as_slice(), &[("show", "Show"), ("throw", "Throw")]].concat();
+        page("list with something chosen", &[found(), Msg::Go(open), Msg::Toggle(0)], &some);
+    }
+    let gone = Thrown { name: "x".into(), path: report().films[1].path.clone(), room: 9 * GB };
+    let thrown = [found(), Msg::Go(Page::Films), told(Told::Thrown(vec![gone], vec![]))];
+    let undo = [("back", "Go(Home)"), ("undo", "Undo"), ("all", "All"), ("list", "Toggle(0)")];
+    page("after something went", &thrown, &undo);
+    // This one has to be held; the table is pressed for as long as each needs.
+    let trash = [("back", "Go(Home)"), ("show trash", "ShowTrash"), ("empty", "Empty")];
+    page("trash", &[found(), Msg::Go(Page::Trash)], &trash);
 }
 
 #[test]

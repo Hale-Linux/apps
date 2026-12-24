@@ -1,6 +1,6 @@
 //! What every page has: a sentence, what there is to know about it, the content, and the horizon.
 
-use hale_ui::{Color, Words, prelude::*, pressable};
+use hale_ui::{Color, Id, Words, prelude::*, pressable};
 
 /// Text never gets wider than this: longer lines are hard to read.
 pub const READABLE: f32 = 640.0;
@@ -24,6 +24,12 @@ pub struct Sheet<M> {
     word: Words,
     detail: Words,
     right: Vec<Node<M>>,
+}
+
+/// The scroll area of the page with this name, for `Cx::to_top`. It is never called like something on the
+/// page: a button of the same name could not be pressed.
+pub fn page(name: &str) -> Id {
+    Id::from(&*format!("page: {name}"))
 }
 
 /// A page that begins with this sentence. `name` tells the pages of a program apart, so that each
@@ -97,7 +103,7 @@ impl<M: Clone + 'static> Sheet<M> {
         let upper = match self.body {
             Body::Flows(body) => {
                 let all = column([head, body]).gap(if env.height < 640.0 { 20.0 } else { 28.0 }).width(FILL);
-                scroll(self.name, all.pad_each(side, top, side, 24.0))
+                scroll(page(self.name), all.pad_each(side, top, side, 24.0))
             }
             Body::Fills(body) => {
                 let body = stack([body]).fill();

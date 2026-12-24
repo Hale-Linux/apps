@@ -1,6 +1,9 @@
 //! The pages, with a made-up computer behind them.
 
-use hale_apps_common::testing::{Play, every_way, follows_the_desktop};
+use hale_apps_common::{
+    presses::presses,
+    testing::{Play, every_way, follows_the_desktop},
+};
 use hale_send::{
     app::{Guest, Msg, Send},
     hub::{Event, Fail},
@@ -135,6 +138,7 @@ fn the_way_in_is_asked_for_once() {
     play.tell(told(Told::Standing(serving(Door::Shut))));
     play.shows("Telefonuna bir kapı açılmalı.");
     play.press("door");
+    assert_eq!(fake.last(), Ask::OpenDoor);
     play.tell(Msg::OpenDoor);
     assert_eq!(fake.0.borrow().iter().filter(|a| **a == Ask::OpenDoor).count(), 1);
     play.tell(told(Told::Asking(false)));
@@ -142,6 +146,7 @@ fn the_way_in_is_asked_for_once() {
     play.tell(told(Told::Door(Err(t("Onay vermedin.", "You said no.")))));
     play.shows("Onay vermedin.");
     play.press("door");
+    assert_eq!(fake.0.borrow().iter().filter(|a| **a == Ask::OpenDoor).count(), 2, "asked again");
     play.tell(told(Told::Door(Ok(()))));
     play.shows("Telefonunla bu kodu okut.");
 }
@@ -174,6 +179,49 @@ fn the_code_is_black_on_white_in_every_design() {
 #[test]
 fn it_follows_night_and_day() {
     follows_the_desktop(Send::new(Box::new(Fake::default()), vec![]), Msg::Looks, |_| {});
+}
+
+#[test]
+fn everything_on_every_page_can_be_pressed() {
+    let page = |name: &str, all: &[Msg], table: &[(&str, &str)]| {
+        let app = || Send::new(Box::new(Fake::default()), vec![]);
+        presses(name, app, |m| format!("{m:?}"), |play| all.iter().for_each(|m| play.tell(m.clone())), table);
+    };
+    let standing = |s: Standing| told(Told::Standing(s));
+    page("nothing", &[standing(Standing::NoNetwork)], &[("again", "Again")]);
+    let cafe = Network { open: true, ..network() };
+    page("open", &[standing(Standing::OpenWifi(cafe))], &[("again", "Again")]);
+    let failed = standing(Standing::Failed(t("Olmadı.", "It did not work.")));
+    page("failed", &[failed], &[("folder", "Folder"), ("again", "Again")]);
+    page("trust", &[standing(Standing::Unknown(network()))], &[("trust", "Trust")]);
+    page("door", &[standing(serving(Door::Shut))], &[("door", "OpenDoor")]);
+    let code = [("copy address", "CopyAddress"), ("again", "Again")];
+    page("code", &[standing(serving(Door::Open))], &code);
+    let compare = [("no", "Decide(false)"), ("yes", "Decide(true)")];
+    page("compare", &[standing(serving(Door::Open)), knock()], &compare);
+    let inside = [
+        standing(serving(Door::Open)),
+        knock(),
+        Msg::Decide(true),
+        moving("1", "a.jpg", false, 0, 9),
+        event(Event::Arrived("1".into(), Some("a.jpg".into()))),
+        told(Told::Offered("2".into(), "b.pdf".into(), 5)),
+        moving("3", "c.mov", false, 1, 9),
+        event(Event::Text("https://halelinux.org/".into())),
+    ];
+    let table = [
+        ("browse", "Browse"),
+        ("copy text", "CopyText"),
+        ("line 3", "Line(0)"),
+        ("line 2", "Line(1)"),
+        ("line 1", "Line(2)"),
+        ("write", "Write("),
+        ("show folder", "ShowFolder"),
+        ("folder", "Folder"),
+        ("again", "Again"),
+        ("choose", "Choose"),
+    ];
+    page("inside", &inside, &table);
 }
 
 #[test]

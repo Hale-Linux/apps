@@ -5,7 +5,7 @@ use crate::{
     table::Table,
     work::{Ask, Backend, Look, Tell, Told},
 };
-use hale_apps_common::looks::Looks;
+use hale_apps_common::{frame::page as page_top, looks::Looks};
 use hale_ui::{Words, prelude::*};
 use std::{
     collections::{HashMap, HashSet},
@@ -130,7 +130,7 @@ impl Steps {
         match page {
             Page::Programs => cx.focus("search"),
             Page::Program(i) => {
-                cx.to_top("program");
+                cx.to_top(page_top("program"));
                 if let Some(u) = self.table.used.get(i) {
                     self.backend.ask(Ask::Installed(u.apps.clone()));
                 }
@@ -163,7 +163,7 @@ impl App for Steps {
             }
             Msg::Type(text) => {
                 self.typed = text;
-                cx.to_top("programs");
+                cx.to_top(page_top("programs"));
             }
             Msg::First => {
                 if let Some(i) = self.table.find(&self.typed).first().filter(|_| !self.typed.trim().is_empty()) {

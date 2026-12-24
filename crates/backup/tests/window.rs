@@ -1,6 +1,9 @@
 //! The pages, with a made-up computer behind them.
 
-use hale_apps_common::testing::{Play, every_way, follows_the_desktop};
+use hale_apps_common::{
+    presses::presses,
+    testing::{Play, every_way, follows_the_desktop},
+};
 use hale_backup::{
     app::{Backup, Msg, Page},
     content::Content,
@@ -11,7 +14,7 @@ use hale_backup::{
     store::{About, Entries, Entry, Kept},
     work::{Ask, Backend, Tell, To, Told},
 };
-use hale_ui::{Lang, Secret};
+use hale_ui::{Code, Lang, Secret};
 use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::Arc};
 
 const NOW: i64 = 1_790_000_000_000;
@@ -239,6 +242,119 @@ fn it_follows_night_and_day() {
         play.tell(told(Told::Progress(Progress::Copying(GB, 3 * GB))));
         play.shows("1 GB / 3 GB");
     });
+}
+
+/// What the window was told, in short. Passwords are in some of these, so they have no `Debug`.
+fn say(m: &Msg) -> String {
+    match m {
+        Msg::Go(page) => format!("Go({page:?})"),
+        Msg::More => "More".into(),
+        Msg::Back => "Back".into(),
+        Msg::Pick(i) => format!("Pick({i})"),
+        Msg::Start => "Start".into(),
+        Msg::Stop => "Stop".into(),
+        Msg::Eject => "Eject".into(),
+        Msg::Look => "Look".into(),
+        Msg::Open(i) => format!("Open({i})"),
+        Msg::Enter(i) => format!("Enter({i})"),
+        Msg::Version(i) => format!("Version({i})"),
+        Msg::Restore(To::Home) => "Restore(Home)".into(),
+        Msg::Restore(To::Chosen) => "Restore(Chosen)".into(),
+        Msg::Check => "Check".into(),
+        Msg::Password(_) => "Password".into(),
+        Msg::Again(_) => "Again".into(),
+        Msg::Unlock => "Unlock".into(),
+        Msg::Prepare => "Prepare".into(),
+        Msg::Settings => "Settings".into(),
+        Msg::Remind => "Remind".into(),
+        Msg::Show => "Show".into(),
+        Msg::Looks(_) | Msg::Told(_) => "something from outside".into(),
+    }
+}
+
+type Presses<'a> = &'a [(&'a str, &'a str)];
+
+fn page(name: &str, disks: &[Disk], all: &[Msg], table: Presses<'_>) {
+    let prepare = |play: &mut Play<_>| {
+        play.tell(told(Told::State(state())));
+        play.tell(told(Told::Disks(disks.to_vec())));
+        all.iter().for_each(|m| play.tell(m.clone()));
+    };
+    presses(name, || Backup::new(Box::new(Fake::default())), say, prepare, table);
+}
+
+#[test]
+fn everything_about_disks_can_be_pressed() {
+    let seagate = || disk("Seagate", Cover::Open);
+    let secret = || Secret::new("uzun parola".into());
+    page("no disk", &[], &[], &[("settings", "Go(Settings)")]);
+    let ready = [("look", "Look"), ("settings", "Go(Settings)"), ("eject", "Eject"), ("start", "Start")];
+    page("ready", &[seagate()], &[], &ready);
+    let two = [&[("disks", "Pick(0)")], ready.as_slice()].concat();
+    page("two disks", &[seagate(), disk("FOTO", Cover::Open)], &[], &two);
+    let working = [Msg::Start, told(Told::Progress(Progress::Copying(GB, 3 * GB)))];
+    page("working", &[seagate()], &working, &[("stop", "Stop")]);
+    let mut some = out(End::Done);
+    some.skipped = vec![("ham çekim.mov".into(), Why::TooLarge), ("kayıt.db".into(), Why::Changing)];
+    let missing = told(Told::Backed(some));
+    let table = [&[("skipped", "Go(Skipped)")], ready.as_slice()].concat();
+    page("something was left out", &[seagate()], std::slice::from_ref(&missing), &table);
+    let skipped = [("back", "Go(Home)"), ("list", "Go(Skipped)")];
+    page("what was left out", &[seagate()], &[missing, Msg::Go(Page::Skipped)], &skipped);
+    let settings = [
+        ("back", "Go(Home)"),
+        ("take settings", "Settings"),
+        ("remind", "Remind"),
+        ("check", "Check"),
+        ("protect", "Go(Prepare)"),
+    ];
+    page("options", &[seagate()], &[Msg::Go(Page::Settings)], &settings);
+    let fields = [("back", "Go(Settings)"), ("password", "Password"), ("again", "Again")];
+    page("prepare", &[seagate()], &[Msg::Go(Page::Prepare)], &fields);
+    let both = [Msg::Go(Page::Prepare), Msg::Password(secret()), Msg::Again(secret())];
+    let table = [fields.as_slice(), &[("prepare", "Prepare")]].concat();
+    page("prepare with a password", &[seagate()], &both, &table);
+    let locked = [Msg::Start, Msg::Password(secret())];
+    let unlock = [("back", "Go(Home)"), ("password", "Password"), ("unlock", "Unlock")];
+    page("unlock", &[disk("Seagate", Cover::Locked)], &locked, &unlock);
+}
+
+#[test]
+fn everything_in_a_backup_can_be_pressed() {
+    let disks = [disk("Seagate", Cover::Open)];
+    let two = vec![("a".into(), content().about), ("b".into(), content().about)];
+    let which = [("back", "Back"), ("line 0", "Open(0)"), ("line 1", "Open(1)")];
+    page("which", &disks, &[told(Told::Found("/m".into(), two))], &which);
+    let inside = told(Told::Content(Arc::new(content())));
+    let ways = [("back", "Back"), ("elsewhere", "Restore(Chosen)"), ("restore", "Restore(Home)")];
+    let lines = |n: usize| (0..n).map(|i| (format!("line {i}"), format!("Enter({i})"))).collect::<Vec<_>>();
+    for (at, n) in [("", 4), ("Belgeler", 3)] {
+        let lines = lines(n);
+        let table: Vec<_> = lines.iter().map(|(a, b)| (&**a, &**b)).chain(ways).collect();
+        page("folder", &disks, &[inside.clone(), Msg::Go(Page::Folder(at.into()))], &table);
+    }
+    let file = [inside.clone(), Msg::Go(Page::File("Belgeler/tez.odt".into()))];
+    let versions = [ways.as_slice(), &[("list", "Version(0)")]].concat();
+    page("file", &disks, &file, &versions);
+    let back = vec![PathBuf::from("Belgeler/tez.odt")];
+    let o = restore::Outcome { end: restore::End::Done, back, same: 0, beside: 0, failed: vec![] };
+    let done = [file.as_slice(), &[told(Told::Restored(o, "/home/ada".into()))]].concat();
+    page("it is back", &disks, &done, &[versions.as_slice(), &[("show", "Show")]].concat());
+}
+
+#[test]
+fn the_rest_of_a_long_folder_is_one_press_away() {
+    let (mut play, _) = open(vec![disk("Seagate", Cover::Open)]);
+    let mut long = content();
+    long.now = (0..230).map(|i| (PathBuf::from(format!("{i:03}.txt")), entry(1, 1))).collect();
+    play.tell(told(Told::Content(Arc::new(long))));
+    play.shows("Kalan 31 tanesini de göster");
+    while !play.stage.focused("more") {
+        play.stage.press(Code::Tab);
+    }
+    play.press("more");
+    play.hides("tanesini de göster");
+    assert!(play.stage.reach().iter().any(|r| r.id == "line 229".into()));
 }
 
 #[test]
