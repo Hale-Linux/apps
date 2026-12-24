@@ -220,14 +220,14 @@ fn bar(r: &Report, env: &Env) -> Node<Msg> {
             .iter()
             .map(|(name, size, ink)| {
                 let words = column([
-                    text(name).size(14.0).medium().lines(1).node(),
+                    text(name).size(14.0).medium().lines(2).node(),
                     text(bytes(*size)).size(14.0).ink(Ink::Text2).node(),
                 ]);
                 row([paint(space().width(4.0).height(34.0), *ink), words.width(FILL)]).gap(10.0).width(FILL)
             })
             .collect();
         all.resize_with(in_a_row, || space().width(FILL));
-        row(all).gap(20.0).width(FILL)
+        row(all).gap(20.0).items(Align::Start).width(FILL)
     });
     let mut all = vec![line];
     all.extend(names);

@@ -40,6 +40,8 @@ pub struct Way {
     mood: Mood,
     /// The design of the person, empty for Hale's own.
     design: String,
+    /// In letters that are all as wide as an m.
+    mono: bool,
 }
 
 impl Way {
@@ -48,6 +50,9 @@ impl Way {
         let mut play = Play::new(app, self.size, self.scale, self.lang, self.mood);
         if !self.design.is_empty() {
             play.stage.follow(&self.design, SMALLEST);
+        }
+        if self.mono {
+            play.stage.follow_mono();
         }
         play
     }
@@ -73,15 +78,26 @@ pub fn every_way() -> Vec<Way> {
             lang,
             mood,
             design: String::new(),
+            mono: false,
         })
         .collect();
     for (name, mood, design) in DESIGNS {
-        let way = |name: String, lang, design| Way { name, size: (940, 700), scale: 1.0, lang, mood, design };
+        let way =
+            |name: String, lang, design| Way { name, size: (940, 700), scale: 1.0, lang, mood, design, mono: false };
         all.push(way(format!("tr-{name}"), Lang::Tr, design.into()));
         // With letters as large as they go in this window.
         let grown = design.replace("\"scale\": 1,", "\"scale\": 2,");
         assert_ne!(grown, design);
         all.push(way(format!("en-{name}-grown"), Lang::En, grown));
+    }
+    for (name, lang, size) in [
+        ("tr-mono", Lang::Tr, (940, 700)),
+        ("en-mono", Lang::En, (940, 700)),
+        ("tr-mono-small", Lang::Tr, SMALLEST),
+        ("en-mono-small", Lang::En, SMALLEST),
+    ] {
+        let (design, mood) = (DESIGNS[2].2.into(), Mood::Night);
+        all.push(Way { name: name.into(), size, scale: 1.0, lang, mood, design, mono: true });
     }
     all
 }
@@ -149,8 +165,13 @@ impl<A: App> Play<A> {
         self.stage.advance(400.0);
     }
 
-    /// Keeps the picture when `HALE_APPS_OUT` says where.
+    /// Keeps the picture when `HALE_APPS_OUT` says where. No word on it may break inside; a path and a long
+    /// name from outside have no better place.
+    #[track_caller]
     pub fn keep(&self, name: &str) {
+        let outside = |w: &str| w.contains('/') || w.chars().count() > 24;
+        let broken = self.stage.broken().iter().find(|t| !t.split_whitespace().any(outside));
+        assert_eq!(broken, None, "a word breaks in {name}");
         if let Ok(dir) = std::env::var("HALE_APPS_OUT") {
             self.stage.save(format!("{dir}/{name}.png")).unwrap();
         }
