@@ -82,3 +82,7 @@ picture of every page, by day and by night, in both languages and on small scree
 
 `tests/browser/run.sh` opens the page of Send in Chromium, WebKit and Firefox with playwright and sends a file each way;
 it is not part of `make check`, because browsers are large.
+
+## Licence
+
+GPL-3.0-or-later, see `LICENSE`.
