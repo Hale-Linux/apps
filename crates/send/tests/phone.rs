@@ -344,6 +344,7 @@ fn the_page_speaks_the_same_language() {
         "{}\n{}",
         include_str!("../page/seal.js"),
         r#"
+globalThis.crypto ??= require("node:crypto").webcrypto; // browsers have it, node 18 does not
 const [at, secret] = process.argv[2].split("/#");
 const post = async (path, body) => {
   const r = await fetch(at + path, { method: "POST", body });
