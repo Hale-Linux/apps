@@ -7,7 +7,7 @@ use crate::{
 };
 use hale_apps_common::portal::is_web;
 use hale_ui::{Picture, Words, prelude::*};
-use std::{path::PathBuf, rc::Rc, sync::Arc};
+use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::Arc};
 
 /// How a transfer is doing.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -88,8 +88,8 @@ pub struct Send {
     waiting: Vec<PathBuf>,
     /// How it stands; `None` until it is known.
     pub standing: Option<Standing>,
-    /// The code, drawn once.
-    pub code: Option<Rc<Picture>>,
+    /// The code, drawn once for the size it is shown at.
+    code: RefCell<Option<(u32, Rc<Picture>)>>,
     /// Who is there.
     pub guest: Guest,
     /// Everything of today, the newest first.
@@ -113,7 +113,7 @@ impl Send {
             backend,
             waiting: files,
             standing: None,
-            code: None,
+            code: RefCell::new(None),
             guest: Guest::None,
             list: Vec::new(),
             text: None,
@@ -129,6 +129,16 @@ impl Send {
         self.waiting.len()
     }
 
+    /// The code for the phone, about so many pixels wide.
+    pub fn code(&self, size: u32) -> Option<Rc<Picture>> {
+        let Some(Standing::Serving(_, address, _)) = &self.standing else { return None };
+        let mut kept = self.code.borrow_mut();
+        if kept.as_ref().is_none_or(|(s, _)| *s != size) {
+            *kept = crate::qr::draw(address, size).map(|p| (size, Rc::new(p)));
+        }
+        kept.as_ref().map(|(_, p)| p.clone())
+    }
+
     fn standing(&mut self, s: Standing) {
         self.guest = Guest::None;
         // What was on its way is over; the server that carried it is gone.
@@ -137,10 +147,7 @@ impl Send {
                 t.how = How::Failed(Fail::Stopped);
             }
         }
-        self.code = match &s {
-            Standing::Serving(_, address, _) => crate::qr::draw(address, 640).map(Rc::new),
-            _ => None,
-        };
+        self.code.take();
         self.standing = Some(s);
     }
 

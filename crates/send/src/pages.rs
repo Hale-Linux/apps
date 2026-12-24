@@ -13,7 +13,6 @@ use hale_apps_common::{
     shown,
 };
 use hale_ui::{Item, Words, item, lang::bytes, prelude::*};
-use std::rc::Rc;
 
 /// Draws what there is to see.
 pub fn draw(app: &Send, env: &Env) -> Node<Msg> {
@@ -93,8 +92,7 @@ fn door(app: &Send, env: &Env) -> Node<Msg> {
 
 fn code(app: &Send, n: &Network, door: Door, env: &Env) -> Node<Msg> {
     let side = (env.height - 330.0).clamp(168.0, 330.0);
-    let picture = app.code.as_ref().map(|p| Rc::new(p.cover((side * env.scale) as u32, (side * env.scale) as u32)));
-    let picture = picture.map(|p| picture(&p).radius(4.0).clip());
+    let code = app.code((side * env.scale) as u32).map(|p| picture(&p).radius(4.0).clip());
     let line = |n: &str, words: Words| {
         row([text(same(n.to_owned())).medium().ink(Ink::Accent).width(22.0), text(words).width(FILL)]).gap(8.0).width(FILL)
     };
@@ -116,9 +114,9 @@ fn code(app: &Send, n: &Network, door: Door, env: &Env) -> Node<Msg> {
     }
     let help = column(help).gap(12.0).width(FILL);
     let both = if env.width >= 700.0 {
-        row(picture.into_iter().chain([help])).gap(36.0).items(Align::Center).width(FILL).max_width(860.0)
+        row(code.into_iter().chain([help])).gap(36.0).items(Align::Center).width(FILL).max_width(860.0)
     } else {
-        column(picture.into_iter().chain([help])).gap(20.0).width(FILL)
+        column(code.into_iter().chain([help])).gap(20.0).width(FILL)
     };
     let mut parts: Vec<Node<Msg>> = note_of(app).into_iter().chain([both]).collect();
     parts.extend(history(app));
@@ -203,7 +201,7 @@ fn inside(app: &Send, name: &str, env: &Env) -> Node<Msg> {
     let (state, word) = if moving > 0 {
         (RingState::Working, t("Aktarıyor", "Sending"))
     } else {
-        (RingState::Done, t("Bağlı", "Connected"))
+        (RingState::Idle, t("Bağlı", "Connected"))
     };
     sheet("inside", title)
         .lead(t("Telefondan fotoğraf seçebilir ya da buradan dosya gönderebilirsin.", "Choose photos on the phone, or send files from here."))
