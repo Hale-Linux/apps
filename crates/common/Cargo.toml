@@ -1,0 +1,24 @@
+[package]
+name = "hale-apps-common"
+description = "What the small programs of Hale share: the window, the buses, careful work on files"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# Pictures and a made-up bus, for the tests of the programs
+testing = ["hale-ui/headless"]
+
+[dependencies]
+futures-core.workspace = true
+hale-ui.workspace = true
+libc.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zbus.workspace = true
+
+[lints]
+workspace = true

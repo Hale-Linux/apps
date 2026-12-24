@@ -1,0 +1,162 @@
+//! For the tests of the programs: a window on a made-up screen, and a bus nobody else is on.
+
+use hale_ui::{App, Lang, Mood, Options, headless::Stage};
+use std::{
+    fs,
+    io::{BufRead, BufReader},
+    path::PathBuf,
+    process::{Child, Command, Stdio},
+};
+
+/// A window on a made-up screen.
+pub struct Play<A: App> {
+    /// The screen.
+    pub stage: Stage<A>,
+}
+
+/// The sizes, languages and moods every page is looked at in.
+pub fn every_way() -> Vec<(&'static str, (u32, u32), f32, Lang, Mood)> {
+    vec![
+        ("tr-night", (940, 700), 1.0, Lang::Tr, Mood::Night),
+        ("tr-day", (940, 700), 1.0, Lang::Tr, Mood::Day),
+        ("en-night", (940, 700), 1.0, Lang::En, Mood::Night),
+        ("en-day", (940, 700), 1.0, Lang::En, Mood::Day),
+        ("tr-small", (600, 460), 1.0, Lang::Tr, Mood::Night),
+        ("en-small", (600, 460), 1.0, Lang::En, Mood::Day),
+        ("tr-large", (2400, 1500), 1.25, Lang::Tr, Mood::Day),
+    ]
+}
+
+impl<A: App> Play<A> {
+    /// Opens a program.
+    pub fn new(app: A, size: (u32, u32), scale: f32, lang: Lang, mood: Mood) -> Self {
+        let mut stage = Stage::new(app, size.0, size.1, scale, Options { lang, mood, still: false });
+        stage.advance(500.0);
+        Play { stage }
+    }
+
+    /// In the usual size, in Turkish, by night.
+    pub fn usual(app: A) -> Self {
+        Self::new(app, (940, 700), 1.0, Lang::Tr, Mood::Night)
+    }
+
+    /// Something is said to the program.
+    pub fn tell(&mut self, msg: A::Msg) {
+        self.stage.engine().send(msg);
+        self.stage.advance(700.0);
+    }
+
+    /// Presses something.
+    #[track_caller]
+    pub fn press(&mut self, id: &str) {
+        assert!(self.stage.click(id), "{id:?} cannot be pressed: {:#?}", self.stage.words());
+        self.stage.advance(400.0);
+    }
+
+    /// Keeps the picture when `HALE_APPS_OUT` says where.
+    pub fn keep(&self, name: &str) {
+        if let Ok(dir) = std::env::var("HALE_APPS_OUT") {
+            self.stage.save(format!("{dir}/{name}.png")).unwrap();
+        }
+    }
+
+    /// Whether a text is on the page, with ordinary spaces instead of those that hold a number and its
+    /// unit together.
+    pub fn has(&self, text: &str) -> bool {
+        self.stage.words().iter().any(|w| w.replace('\u{a0}', " ").contains(text))
+    }
+
+    /// A text has to be there.
+    #[track_caller]
+    pub fn shows(&self, text: &str) {
+        assert!(self.has(text), "{text:?} is not among {:#?}", self.stage.words());
+    }
+
+    /// A text must not be there.
+    #[track_caller]
+    pub fn hides(&self, text: &str) {
+        assert!(!self.has(text), "{text:?} is among {:#?}", self.stage.words());
+    }
+
+    /// Nothing moves, and nothing wants to.
+    #[track_caller]
+    pub fn rests(&mut self) {
+        self.stage.advance(10_000.0);
+        assert!(self.stage.engine().wake_at().is_infinite(), "the window wakes for nothing");
+    }
+}
+
+/// A folder of its own that is gone afterwards.
+pub struct Place(pub PathBuf);
+
+impl Place {
+    /// An empty folder.
+    pub fn new(name: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("hale-apps-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        Self(dir)
+    }
+
+    /// Something below it.
+    pub fn at(&self, path: &str) -> PathBuf {
+        self.0.join(path)
+    }
+
+    /// Writes a file and the folders above it.
+    pub fn write(&self, path: &str, content: impl AsRef<[u8]>) -> PathBuf {
+        let path = self.at(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, content).unwrap();
+        path
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// A bus nobody else is on.
+pub struct Daemon {
+    process: Child,
+    folder: Place,
+    /// Where to reach it.
+    pub address: String,
+}
+
+impl Daemon {
+    /// Starts it.
+    pub fn start(name: &str) -> Self {
+        let folder = Place::new(&format!("bus-{name}"));
+        let rules = format!(
+            "<!DOCTYPE busconfig PUBLIC \"-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN\" \
+             \"http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd\"><busconfig>\
+             <listen>unix:path={}/bus</listen><policy context=\"default\"><allow send_destination=\"*\" \
+             eavesdrop=\"true\"/><allow eavesdrop=\"true\"/><allow own=\"*\"/></policy></busconfig>",
+            folder.0.display()
+        );
+        let config = folder.write("bus.conf", rules);
+        let mut process = Command::new("dbus-daemon")
+            .arg(format!("--config-file={}", config.display()))
+            .args(["--nofork", "--print-address=1"])
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("dbus-daemon is needed for this test");
+        let mut address = String::new();
+        BufReader::new(process.stdout.as_mut().unwrap()).read_line(&mut address).unwrap();
+        Self { process, folder, address: address.trim().to_owned() }
+    }
+
+    /// The folder it lives in.
+    pub fn folder(&self) -> &Place {
+        &self.folder
+    }
+}
+
+impl Drop for Daemon {
+    fn drop(&mut self) {
+        let _ = (self.process.kill(), self.process.wait());
+    }
+}
