@@ -336,6 +336,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "hale-first-steps"
+version = "0.1.0"
+dependencies = [
+ "hale-apps-common",
+ "hale-ui",
+ "serde",
+ "serde_json",
+ "zbus",
+]
+
+[[package]]
 name = "hale-send"
 version = "0.1.0"
 dependencies = [
@@ -359,16 +370,6 @@ dependencies = [
  "hale-ui",
  "libc",
  "rustix",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "hale-steps"
-version = "0.1.0"
-dependencies = [
- "hale-apps-common",
- "hale-ui",
  "serde",
  "serde_json",
 ]

@@ -59,11 +59,16 @@ pub struct News {
     pub detail: Words,
 }
 
+/// More lines than this are only shown when one asks for them.
+const MOST: usize = 200;
+
 /// Everything that can happen.
 #[derive(Clone)]
 pub enum Msg {
     /// Opens a page.
     Go(Page),
+    /// Shows all of a long folder.
+    More,
     /// One step back.
     Back,
     /// Chooses a disk.
@@ -127,6 +132,8 @@ pub struct Backup {
     pub content: Option<Arc<Content>>,
     /// The version of a file that is chosen.
     pub version: usize,
+    /// How many lines of a folder are shown.
+    pub most: usize,
     /// What is typed as a password.
     pub password: (Secret, Secret),
     /// Where files went when they came back.
@@ -148,6 +155,7 @@ impl Backup {
             found: None,
             content: None,
             version: 0,
+            most: MOST,
             password: Default::default(),
             went: None,
         }
@@ -197,10 +205,11 @@ impl Backup {
     fn go(&mut self, page: Page, cx: &mut Cx<Msg>) {
         self.page = page;
         self.news = None;
-        self.version = 0;
+        (self.version, self.most) = (0, MOST);
         self.password = Default::default();
         cx.unfocus();
         cx.to_top("list");
+        cx.to_top("folder");
         if matches!(self.page, Page::Unlock | Page::Prepare) {
             cx.focus("password");
         }
@@ -367,6 +376,7 @@ impl App for Backup {
                     self.go(page, cx);
                 }
             }
+            Msg::More => self.most = usize::MAX,
             Msg::Version(i) => self.version = i,
             Msg::Restore(to) => {
                 let all = self.wanted();

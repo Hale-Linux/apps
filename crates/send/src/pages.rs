@@ -12,7 +12,7 @@ use hale_apps_common::{
     portal::is_web,
     shown,
 };
-use hale_ui::{Item, Words, item, lang::bytes, prelude::*};
+use hale_ui::{Words, lang::bytes, prelude::*};
 
 /// Draws what there is to see.
 pub fn draw(app: &Send, env: &Env) -> Node<Msg> {
@@ -145,7 +145,7 @@ fn compare(name: &str, number: u16, env: &Env) -> Node<Msg> {
         .draw(env)
 }
 
-fn line(t_: &Transfer) -> Item {
+fn line(i: usize, t_: &Transfer) -> Node<Msg> {
     let size = bytes(t_.size);
     let (detail, right) = match &t_.how {
         How::Offered => (t("Telefonda indirilmeyi bekliyor", "Waits on the phone to be fetched"), t("Vazgeç", "Take back")),
@@ -160,16 +160,17 @@ fn line(t_: &Transfer) -> Item {
         How::Failed(Fail::Refused) => (t("Gelmedi, klasöre yazılamadı", "Did not arrive, the folder did not take it"), Words::default()),
         How::Failed(Fail::Stopped) => (t("Yarıda kaldı", "Not finished"), Words::default()),
     };
-    item(t_.name.clone()).detail(detail).right(right)
+    let on = (!right.is_empty()).then_some(Msg::Line(i));
+    way(&format!("line {}", t_.id), None, same(t_.name.clone()), detail, right, on)
 }
 
 fn history(app: &Send) -> Option<Node<Msg>> {
     if app.list.is_empty() {
         return None;
     }
-    let high = 68.0 * app.list.len().min(5) as f32;
-    let list = choice("list", app.list.iter().map(line).collect::<Vec<_>>(), None, Msg::Line).height(high).width(FILL);
-    Some(column([group(t("Gelip gidenler", "Sent and received")), list]).gap(8.0).width(FILL).max_width(820.0))
+    // The newest are enough to see; all of them are in the folder.
+    let list = rows(app.list.iter().take(40).enumerate().map(|(i, t)| line(i, t)));
+    Some(column([group(t("Gelip gidenler", "Sent and received")), list]).gap(8.0).width(FILL))
 }
 
 fn inside(app: &Send, name: &str, env: &Env) -> Node<Msg> {

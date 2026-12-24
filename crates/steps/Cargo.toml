@@ -1,5 +1,6 @@
 [package]
-name = "hale-steps"
+name = "hale-first-steps"
+description = "What one used before and what does it here, and a few first steps"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,6 +12,10 @@ hale-apps-common.workspace = true
 hale-ui.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+hale-apps-common = { workspace = true, features = ["testing"] }
+zbus = { workspace = true, features = ["service"] }
 
 [lints]
 workspace = true

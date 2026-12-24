@@ -6,7 +6,7 @@ use crate::{
     restore::From,
     work::To,
 };
-use hale_apps_common::{count, frame, frame::sheet, time};
+use hale_apps_common::{count, frame, frame::{rows, sheet, way}, time};
 use hale_ui::{Item, Words, item, lang::bytes, prelude::*};
 use std::path::Path;
 
@@ -21,18 +21,16 @@ pub fn draw(app: &Backup, env: &Env) -> Node<Msg> {
 
 fn which(app: &Backup, env: &Env) -> Node<Msg> {
     let all = app.found.iter().flat_map(|(_, all)| all);
-    let items: Vec<Item> = all
-        .map(|(_, about)| {
-            let when = time::ago(about.done, app.now());
-            let when = if about.done > 0 { when } else { t("Tamamlanmamış", "Not completed") };
-            item(hale_apps_common::shown(&about.name)).detail(when)
-        })
-        .collect();
+    let lines = all.enumerate().map(|(i, (_, about))| {
+        let when = if about.done > 0 { time::ago(about.done, app.now()) } else { t("Tamamlanmamış", "Not completed") };
+        way(&format!("line {i}"), None, same(hale_apps_common::shown(&about.name)), when, Words::default(), Some(Msg::Open(i)))
+    });
+    let lines = rows(lines);
     let (state, word, detail) = activity(app);
     sheet("which", t("Bu diskte birkaç yedek var.", "There are several backups on this disk."))
         .lead(t("Hangisine bakmak istiyorsun?", "Which one do you want to look into?"))
         .back(t("Yedek", "Backup"), Msg::Back)
-        .fills(choice("list", items, None, Msg::Open).height(FILL).max_width(820.0))
+        .parts([lines])
         .state(state, word, detail)
         .draw(env)
 }
@@ -55,18 +53,18 @@ fn folder(app: &Backup, path: &Path, env: &Env) -> Node<Msg> {
     let Some(content) = &app.content else { return which(app, env) };
     let lines = content.list(path);
     let empty = lines.is_empty();
-    let items: Vec<Item> = lines
-        .iter()
-        .map(|l| {
+    let left = lines.len().saturating_sub(app.most);
+    let all = lines.iter().take(app.most).enumerate().map(|(i, l)| {
             let detail = match l.folder {
                 _ if l.gone => t("Sonradan silinmiş", "Deleted since"),
                 Some(n) => count(n, "dosya", "file", "files"),
                 None => content.now.get(&l.path).map_or_else(Words::default, |e| time::ago(e.modified / 1_000_000, app.now())),
             };
             let sign = if l.folder.is_some() { "/" } else { "" };
-            item(format!("{}{sign}", name(&l.path))).detail(detail).right(bytes(l.size))
-        })
-        .collect();
+            let title = same(format!("{}{sign}", name(&l.path)));
+            way(&format!("line {i}"), None, title, detail, bytes(l.size), Some(Msg::Enter(i)))
+        });
+    let all = rows(all);
     let top = path.as_os_str().is_empty();
     let when = time::ago(content.about.done, app.now());
     let title = if top { same(hale_apps_common::shown(&content.about.name)) } else { same(name(path)) };
@@ -83,13 +81,17 @@ fn folder(app: &Backup, path: &Path, env: &Env) -> Node<Msg> {
     parts.push(if empty {
         frame::lead(t("Burada bir şey yok.", "There is nothing here."))
     } else {
-        choice("list", items, None, Msg::Enter).height(FILL).max_width(820.0)
+        all
     });
+    if left > 0 {
+        let n = hale_apps_common::number(left);
+        parts.push(link(t(format!("Kalan {} tanesini de göster", n.tr), format!("Show the other {}", n.en)), Msg::More).id("more").node());
+    }
     let words = if top { t("Hepsini geri getir", "Bring everything back") } else { t("Klasörü geri getir", "Bring this folder back") };
     let page = sheet("folder", title)
         .lead(lead)
         .back(above(path), Msg::Back)
-        .fills(column(parts).gap(12.0).fill())
+        .parts(parts)
         .state(state, word, detail);
     ways_back(app, page, words, lines.iter().any(|l| !l.gone), env).draw(env)
 }
