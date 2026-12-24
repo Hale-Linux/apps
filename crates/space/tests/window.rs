@@ -130,6 +130,31 @@ fn what_is_chosen_goes_and_can_come_back() {
     play.shows("1 öğe eski yerinde.");
 }
 
+/// What does not come back is in the trash and not in its place, or somebody has emptied the trash.
+#[test]
+fn what_does_not_come_back_is_told_with_the_place_where_it_is() {
+    let (mut play, _) = open();
+    play.press("still");
+    let not = |name: &str, why| (format!("İndirilenler/{name}").into(), why);
+    for (all, says) in [
+        (vec![not("a.zip", Why::Taken)], "“a.zip” çöp kutusunda duruyor. Eski yerinde aynı adda başka bir şey var."),
+        (vec![not("a.zip", Why::Full)], "“a.zip” çöp kutusunda duruyor. Diskte hiç yer kalmamış."),
+        (vec![not("a.zip", Why::Gone)], "“a.zip” artık çöp kutusunda değil."),
+        (
+            vec![not("a.zip", Why::Gone), not("b.zip", Why::NotAllowed), not("c.zip", Why::NotAllowed)],
+            "“b.zip” ve 1 tanesi daha çöp kutusunda duruyor. Sistem buna izin vermedi.",
+        ),
+    ] {
+        play.tell(told(Told::Back(vec![], all.clone())));
+        play.shows("Geri gelmedi.");
+        play.shows(says);
+        play.hides("yerinde kaldı");
+        play.tell(told(Told::Back(vec![Thrown { name: "x".into(), path: "x".into(), room: 1 }], all)));
+        play.shows("1 öğe eski yerinde.");
+        play.shows(says);
+    }
+}
+
 #[test]
 fn copies_go_and_the_original_is_named() {
     let (mut play, fake) = open();

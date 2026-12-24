@@ -299,14 +299,40 @@ fn gone(thrown: &[Thrown], stayed: &[(PathBuf, Why)], room: u64) -> News {
     }
 }
 
+/// Where things are that did not come back: still in the trash, unless somebody has emptied that.
+fn not_back(not: &[(PathBuf, Why)]) -> Words {
+    let mut all: Vec<_> = not.iter().filter(|(_, why)| *why != Why::Gone).collect();
+    let mut at = t("çöp kutusunda duruyor.", "still in the trash.");
+    if all.is_empty() {
+        all.extend(not);
+        at = t("artık çöp kutusunda değil.", "no longer in the trash.");
+    }
+    let Some((path, why)) = all.first() else { return Words::default() };
+    let name = hale_apps_common::shown(&path.file_name().unwrap_or_default().to_string_lossy());
+    let why = match *why {
+        Why::Gone => Words::default(),
+        Why::Taken => t(" Eski yerinde aynı adda başka bir şey var.", " Something else has its name and place now."),
+        // Emptying the trash would take it along, so that is no advice here.
+        Why::Full => t(" Diskte hiç yer kalmamış.", " There is no space left at all."),
+        other => t(format!(" {}", because(other).tr), format!(" {}", because(other).en)),
+    };
+    match all.len() - 1 {
+        0 => t(format!("“{name}” {}{}", at.tr, why.tr), format!("“{name}” is {}{}", at.en, why.en)),
+        n => t(
+            format!("“{name}” ve {n} tanesi daha {}{}", at.tr, why.tr),
+            format!("“{name}” and {n} more are {}{}", at.en, why.en),
+        ),
+    }
+}
+
 fn returned(back: &[Thrown], not: &[(PathBuf, Why)]) -> News {
+    if back.is_empty() {
+        let title = t("Geri gelmedi.", "Nothing came back.");
+        return News { tone: Tone::Bad, title, detail: not_back(not) };
+    }
     let n = count(back.len(), "öğe", "item", "items");
     let title = t(format!("{} eski yerinde.", n.tr), format!("{} back in place.", n.en));
-    if not.is_empty() {
-        News { tone: Tone::Good, title, detail: Words::default() }
-    } else {
-        News { tone: Tone::Care, title, detail: stayed_words(not) }
-    }
+    News { tone: if not.is_empty() { Tone::Good } else { Tone::Care }, title, detail: not_back(not) }
 }
 
 impl App for Space {
