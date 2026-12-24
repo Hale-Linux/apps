@@ -6,7 +6,7 @@
 use hale_apps_common::bus::{Buses, Line, Options, Peer, Trouble, Which, path_of};
 use hale_ui::Words;
 use serde_json::{Map, Value};
-use std::{collections::HashMap, path::PathBuf};
+use std::{collections::HashMap, path::PathBuf, time::Duration};
 use zbus::wire::Variant;
 
 const NAME: &str = "org.freedesktop.UDisks2";
@@ -199,10 +199,10 @@ impl Disks {
     }
 }
 
-/// Calls `ear` whenever a disk comes, goes, or changes; it says whether it wants to hear more.
-pub fn watch(buses: &Buses, mut ear: impl FnMut() -> bool + Send + 'static) {
+/// Calls `act` whenever a disk comes, goes, or changes; it says whether it wants to hear more.
+pub fn watch(buses: &Buses, act: impl FnMut() -> bool + Send + 'static) {
     let rules = vec![format!("type='signal',sender='{NAME}',path_namespace='{ROOT}'")];
-    buses.listen(Which::System, rules, move |said| said.is_none_or(|_| ear()));
+    buses.changes(Which::System, rules, Duration::from_millis(300), act);
 }
 
 /// What to say when a password was wrong.

@@ -160,8 +160,6 @@ impl Backend for Computer {
         }
         let (buses, open) = (self.buses.clone(), self.open.clone());
         disks::watch(&self.buses, move || {
-            // A disk says many things at once when it comes; one look afterwards is enough.
-            thread::sleep(Duration::from_millis(300));
             if let Ok(all) = Disks::at(&buses).and_then(|d| d.list()) {
                 tell(Told::Disks(all));
             }

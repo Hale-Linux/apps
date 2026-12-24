@@ -3,7 +3,7 @@
 use crate::server::Address;
 use hale_apps_common::bus::{Buses, Line, Peer, Trouble, Which};
 use serde_json::Value;
-use std::net::Ipv4Addr;
+use std::{net::Ipv4Addr, time::Duration};
 
 const NAME: &str = "org.freedesktop.NetworkManager";
 const ROOT: &str = "/org/freedesktop/NetworkManager";
@@ -66,11 +66,11 @@ pub fn find(buses: &Buses) -> Result<Option<Network>, Trouble> {
     Ok(found.into_iter().next())
 }
 
-/// Calls `ear` whenever something about the networks changes; it says whether it wants to hear more.
-pub fn watch(buses: &Buses, mut ear: impl FnMut() -> bool + Send + 'static) {
+/// Calls `act` whenever something about the networks changes; it says whether it wants to hear more.
+pub fn watch(buses: &Buses, act: impl FnMut() -> bool + Send + 'static) {
     let rule = |member: &str| format!("type='signal',sender='{NAME}',path='{ROOT}',member='{member}'");
     let rules = vec![rule("PropertiesChanged"), rule("StateChanged")];
-    buses.listen(Which::System, rules, move |said| said.is_none_or(|_| ear()));
+    buses.changes(Which::System, rules, Duration::from_millis(700), act);
 }
 
 /// Whether one of these openings of the firewall lets a port through: `4253/tcp`, `1025-65535/tcp`.

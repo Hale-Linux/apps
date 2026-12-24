@@ -23,7 +23,6 @@ use std::{
     sync::{
         Arc, Mutex, MutexGuard, PoisonError,
         atomic::{AtomicBool, Ordering},
-        mpsc::channel,
     },
     thread,
     time::Duration,
@@ -214,23 +213,12 @@ impl Backend for Window {
     fn begin(&mut self, tell: Tell, lang: Lang) {
         let inner = self.0.0.clone();
         *inner.tell.lock().unwrap_or_else(PoisonError::into_inner) = Some((tell, lang));
-        let (say, ears) = channel();
-        net::watch(&inner.buses, move || say.send(()).is_ok());
         let weak = Arc::downgrade(&inner);
-        let started = thread::Builder::new().name("network".into()).spawn(move || {
-            while ears.recv().is_ok() {
-                // One change brings many signals; a short rest makes one look out of them.
-                thread::sleep(Duration::from_millis(700));
-                while ears.try_recv().is_ok() {}
-                match weak.upgrade().filter(|i| i.open.load(Ordering::SeqCst)) {
-                    Some(inner) => inner.look_again(),
-                    None => return,
-                }
-            }
+        net::watch(&inner.buses, move || {
+            let Some(inner) = weak.upgrade().filter(|i| i.open.load(Ordering::SeqCst)) else { return false };
+            inner.look_again();
+            true
         });
-        if let Err(e) = started {
-            eprintln!("hale-send: changes of the network are not noticed: {e}");
-        }
     }
 
     fn ask(&mut self, ask: Ask) {

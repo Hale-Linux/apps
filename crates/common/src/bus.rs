@@ -4,7 +4,15 @@ use futures_core::Stream;
 use hale_ui::{Words, t};
 use serde::Serialize;
 use serde_json::Value;
-use std::{collections::HashMap, future::poll_fn, io::ErrorKind, pin::Pin, thread, time::Duration};
+use std::{
+    collections::HashMap,
+    future::poll_fn,
+    io::ErrorKind,
+    pin::Pin,
+    sync::mpsc::{Sender, channel},
+    thread,
+    time::Duration,
+};
 use zbus::{
     Connection, DBusError, Message, MessageStream,
     connection::Builder,
@@ -123,21 +131,35 @@ impl Buses {
         zbus::block_on(self.builder(which).build()).map(Line).map_err(|e| why(&e))
     }
 
-    /// Hears signals on a thread of its own until `ear` returns `false` or the bus breaks off. Tells
-    /// whether that thread could be started; `ear` is called once with `None` when it ends.
-    pub fn listen(
-        &self,
-        which: Which,
-        rules: Vec<String>,
-        mut ear: impl FnMut(Option<Said>) -> bool + Send + 'static,
-    ) -> bool {
+    /// Calls `act` when something was said that fits the rules, on a thread where it may take its time and
+    /// ask on. One change brings many signals: it waits for `rest` and is called once for all of them. It
+    /// says whether it wants to hear more.
+    pub fn changes(&self, which: Which, rules: Vec<String>, rest: Duration, mut act: impl FnMut() -> bool + Send + 'static) {
+        let (say, ears) = channel();
+        let started = thread::Builder::new().name("changes".into()).spawn(move || {
+            while ears.recv().is_ok() {
+                thread::sleep(rest);
+                while ears.try_recv().is_ok() {}
+                if !act() {
+                    return;
+                }
+            }
+        });
+        if let Err(e) = started.and_then(|_| self.listen(which, rules, say)) {
+            eprintln!("hale-apps: no thread to hear the {which:?} bus: {e}");
+        }
+    }
+
+    /// Hears signals on a thread of its own until nobody is interested or the bus breaks off. Nothing may
+    /// be asked in there: the thread belongs to the bus.
+    fn listen(&self, which: Which, rules: Vec<String>, say: Sender<()>) -> std::io::Result<()> {
         let buses = self.clone();
         let started = thread::Builder::new().name("bus".into()).spawn(move || {
             let heard = zbus::block_on(async {
                 let line = Line(buses.builder(which).build().await?);
                 let mut stream = line.hear(&rules).await?;
-                while let Some(said) = stream.next().await {
-                    if !ear(Some(said)) {
+                while stream.next().await.is_some() {
+                    if say.send(()).is_err() {
                         return Ok(());
                     }
                 }
@@ -146,9 +168,8 @@ impl Buses {
             if let Err(e) = heard {
                 eprintln!("hale-apps: the {which:?} bus: {e}");
             }
-            ear(None);
         });
-        started.is_ok()
+        started.map(drop)
     }
 }
 

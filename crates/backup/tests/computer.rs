@@ -162,7 +162,7 @@ struct World {
     ears: Receiver<Told>,
     buses: Buses,
     places: Places,
-    _service: Connection,
+    service: Connection,
     _daemon: Daemon,
 }
 
@@ -187,7 +187,7 @@ fn world(name: &str) -> World {
     let mut computer = Computer::new(Some(places.clone()), buses.clone());
     let (say, ears) = channel();
     computer.begin(Arc::new(move |t| drop(say.send(t))), Lang::Tr);
-    World { p, stick, computer, ears, buses, places, _service: service, _daemon: daemon }
+    World { p, stick, computer, ears, buses, places, service, _daemon: daemon }
 }
 
 impl World {
@@ -292,4 +292,17 @@ fn it_reminds_once() {
     assert!(remind(&w.places, &w.buses, Lang::Tr, now + 9 * DAY));
     assert!(!remind(&w.places, &w.buses, Lang::Tr, now + 10 * DAY));
     assert_eq!(w.log(), ["Son yedek 9 gün önce"]);
+}
+
+#[test]
+fn a_disk_that_comes_is_seen_without_asking() {
+    let w = world("comes");
+    let from = w.service.clone();
+    // The window listens a moment after it opened.
+    let seen = (0..50).any(|_| {
+        let said = from.emit_signal(None::<&str>, PART, "org.freedesktop.DBus.Properties", "PropertiesChanged", &());
+        block_on(said).unwrap();
+        std::iter::from_fn(|| w.ears.recv_timeout(Duration::from_millis(400)).ok()).any(|t| matches!(t, Told::Disks(d) if d.len() == 1))
+    });
+    assert!(seen);
 }
