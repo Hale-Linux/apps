@@ -15,6 +15,7 @@ build:
 	$(CARGO) build --release --locked
 	mkdir -p build
 	cp target/release/hale-apps build/
+	data/icons/make.sh build/icons
 
 check: data
 	$(CARGO) fmt --check
@@ -30,7 +31,8 @@ data:
 		else echo "left out: desktop-file-validate is not here"; fi
 	@if command -v systemd-analyze >/dev/null; then tests/units.sh data/systemd; \
 		else echo "left out: systemd-analyze is not here"; fi
-	@for f in data/icons/*.svg; do python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' $$f || exit 1; done
+	@data/icons/make.sh build/icons
+	@for f in $$(find build/icons -name '*.svg'); do python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' $$f || exit 1; done
 
 # Whether every app and address in the table of First steps is still there; needs the network.
 links:
@@ -41,9 +43,9 @@ install:
 	install -m755 build/hale-apps $(DESTDIR)$(PREFIX)/bin/hale-send
 	for name in $(filter-out hale-send,$(PROGRAMS)); do \
 		ln -f $(DESTDIR)$(PREFIX)/bin/hale-send $(DESTDIR)$(PREFIX)/bin/$$name || exit 1; done
-	install -d $(SHARE)/applications $(SHARE)/icons/hicolor/scalable/apps $(SHARE)/kio/servicemenus $(SHARE)/solid/actions $(UNITS)
+	install -d $(SHARE)/applications $(SHARE)/kio/servicemenus $(SHARE)/solid/actions $(UNITS)
 	install -m644 data/applications/*.desktop $(SHARE)/applications/
-	install -m644 data/icons/*.svg $(SHARE)/icons/hicolor/scalable/apps/
+	cp -r build/icons $(SHARE)/
 	install -m755 data/servicemenus/*.desktop $(SHARE)/kio/servicemenus/
 	install -m644 data/solid/*.desktop $(SHARE)/solid/actions/
 	install -m644 data/systemd/* $(UNITS)/

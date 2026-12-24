@@ -67,6 +67,12 @@ The table is `crates/steps/data/used.json`, with an honest sentence for each pro
 (`flatpak_install`), the look is changed by `org.halelinux.Session1`. The window opens by itself once; then
 `~/.local/state/hale/first-steps-seen` exists.
 
+## Icons
+
+`data/icons/*.svg.in` are lines on the grid of `brand`; `make.sh` makes of them what `brand` makes of its own: one file
+for each size, because lines have to be heavier in small ones, for the themes `Hale` and `Hale-dark`. Other themes find
+those in `hicolor`, in one bronze that can be seen on dark and on light ground.
+
 ## Tests
 
 They use temporary folders and services that only pretend. `HALE_APPS_MOUNT=1` adds those that need root for file
