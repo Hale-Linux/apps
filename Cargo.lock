@@ -387,7 +387,7 @@ dependencies = [
 [[package]]
 name = "hale-ui"
 version = "0.1.0"
-source = "git+https://github.com/Hale-Linux/ui#92a76bccfc594741bbb2df0ce367a9d0ccb97228"
+source = "git+https://github.com/Hale-Linux/ui#6aea25dcdca843af564e18ad8ca7353343c9b73e"
 dependencies = [
  "png",
  "rustix",
