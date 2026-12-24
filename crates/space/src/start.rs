@@ -1,7 +1,7 @@
 //! `hale-space` opens the window.
 
+use crate::{ID, app::Space, scan::Places, work::Computer};
 use hale_apps_common::{bus::Buses, run};
-use hale_space::{ID, app::Space, scan::Places, work::Computer};
 use hale_ui::t;
 use std::process::ExitCode;
 
@@ -11,7 +11,8 @@ Yer Aç / Free Up Space: shows what fills the disk, and frees it after a look.
     --help      this text
     --version   the version of this program";
 
-fn main() -> ExitCode {
+/// Starts the program.
+pub fn main() -> ExitCode {
     match run::arguments(HELP) {
         Err(code) => return code,
         Ok(all) => {

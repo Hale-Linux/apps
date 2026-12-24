@@ -2,8 +2,11 @@
 
 pub mod app;
 mod pages;
+mod start;
 pub mod table;
 pub mod work;
 
 /// The name of the desktop file.
 pub const ID: &str = "org.halelinux.firststeps";
+
+pub use start::main;

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/common", "crates/send", "crates/space", "crates/backup", "crates/steps"]
+members = ["crates/apps", "crates/common", "crates/send", "crates/space", "crates/backup", "crates/steps"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,6 +11,10 @@ publish = false
 
 [workspace.dependencies]
 hale-apps-common = { path = "crates/common" }
+hale-backup = { path = "crates/backup" }
+hale-first-steps = { path = "crates/steps" }
+hale-send = { path = "crates/send" }
+hale-space = { path = "crates/space" }
 hale-ui = { git = "https://github.com/Hale-Linux/ui", default-features = false, features = ["wayland"] }
 blake3 = { version = "1", default-features = false, features = ["pure", "std"] }
 chacha20 = { version = "0.9", default-features = false }

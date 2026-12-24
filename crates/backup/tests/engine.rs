@@ -50,7 +50,7 @@ fn a_folder_that_cannot_be_read_does_not_count_as_deleted() {
     let w = World::new("unread");
     w.p.write("home/a/x", "x");
     w.run();
-    fs::set_permissions(w.p.at("home/a"), Permissions::from_mode(0)).unwrap();
+    fs::set_permissions(w.p.at("home/a"), Permissions::from_mode(0o0)).unwrap();
     let closed = fs::read_dir(w.p.at("home/a")).is_err();
     let out = w.run_at(NOW + DAY);
     fs::set_permissions(w.p.at("home/a"), Permissions::from_mode(0o700)).unwrap();

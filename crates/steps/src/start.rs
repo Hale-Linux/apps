@@ -1,23 +1,24 @@
 //! `hale-first-steps` opens the window; `--once` only if it never opened by itself before.
 
-use hale_apps_common::{bus::Buses, run};
-use hale_first_steps::{
+use crate::{
     ID,
     app::Steps,
     table::Shelves,
     work::{Computer, first_time, mark},
 };
+use hale_apps_common::{bus::Buses, run};
 use hale_ui::t;
 use std::process::ExitCode;
 
 const HELP: &str = "\
 hale-first-steps
-İlk Adımlar / First steps: what you used before, and what does it here.
+İlk Adımlar / First Steps: what you used before, and what does it here.
     --once      opens only if it never opened this way before
     --help      this text
     --version   the version of this program";
 
-fn main() -> ExitCode {
+/// Starts the program.
+pub fn main() -> ExitCode {
     let all = match run::arguments(HELP) {
         Err(code) => return code,
         Ok(all) => all,
@@ -31,6 +32,6 @@ fn main() -> ExitCode {
         Some(a) => return run::unknown(a, HELP),
         None => {}
     }
-    let window = run::Window { title: t("İlk Adımlar", "First steps"), id: ID, size: (940, 700) };
+    let window = run::Window { title: t("İlk Adımlar", "First Steps"), id: ID, size: (940, 700) };
     run::show(Steps::new(Box::new(Computer::new(Shelves::here(), Buses::default()))), window)
 }

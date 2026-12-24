@@ -1,0 +1,17 @@
+[package]
+name = "hale-apps"
+description = "One program with four names"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+hale-backup.workspace = true
+hale-first-steps.workspace = true
+hale-send.workspace = true
+hale-space.workspace = true
+
+[lints]
+workspace = true

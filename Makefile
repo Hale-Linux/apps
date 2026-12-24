@@ -2,6 +2,7 @@
 PREFIX ?= /usr
 DESTDIR ?=
 CARGO ?= cargo
+# One file with these names; hard links, because haled reads the name of the file that asks.
 PROGRAMS := hale-send hale-space hale-backup hale-first-steps
 SHARE = $(DESTDIR)$(PREFIX)/share
 UNITS = $(DESTDIR)$(PREFIX)/lib/systemd/user
@@ -13,7 +14,7 @@ export TZ := Europe/Istanbul
 build:
 	$(CARGO) build --release --locked
 	mkdir -p build
-	cp $(PROGRAMS:%=target/release/%) build/
+	cp target/release/hale-apps build/
 
 check: data
 	$(CARGO) fmt --check
@@ -37,7 +38,9 @@ links:
 
 install:
 	install -d $(DESTDIR)$(PREFIX)/bin
-	install -m755 $(PROGRAMS:%=build/%) $(DESTDIR)$(PREFIX)/bin/
+	install -m755 build/hale-apps $(DESTDIR)$(PREFIX)/bin/hale-send
+	for name in $(filter-out hale-send,$(PROGRAMS)); do \
+		ln -f $(DESTDIR)$(PREFIX)/bin/hale-send $(DESTDIR)$(PREFIX)/bin/$$name || exit 1; done
 	install -d $(SHARE)/applications $(SHARE)/icons/hicolor/scalable/apps $(SHARE)/kio/servicemenus $(SHARE)/solid/actions $(UNITS)
 	install -m644 data/applications/*.desktop $(SHARE)/applications/
 	install -m644 data/icons/*.svg $(SHARE)/icons/hicolor/scalable/apps/

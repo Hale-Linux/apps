@@ -1,11 +1,11 @@
 //! `hale-send [FILE…]` opens the window and offers the files to the phone that connects.
 
-use hale_apps_common::{bus::Buses, run};
-use hale_send::{
+use crate::{
     ID,
     app::Send,
     work::{Computer, Places, Window},
 };
+use hale_apps_common::{bus::Buses, run};
 use hale_ui::t;
 use std::{path::PathBuf, process::ExitCode};
 
@@ -15,7 +15,8 @@ Aktar / Send: photos, files and text between a phone and this computer.
     --help      this text
     --version   the version of this program";
 
-fn main() -> ExitCode {
+/// Starts the program.
+pub fn main() -> ExitCode {
     let files: Vec<PathBuf> = match run::arguments(HELP) {
         Err(code) => return code,
         Ok(all) => all.into_iter().map(PathBuf::from).collect(),

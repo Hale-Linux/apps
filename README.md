@@ -6,14 +6,17 @@ Four small programs for people who do not want to know how a computer works. Rus
 | Program            | Name (tr / en)               | What it does                                                            |
 | ------------------ | ---------------------------- | ----------------------------------------------------------------------- |
 | `hale-send`        | Aktar / Send                 | photos, files and text between phone and computer, by scanning a code   |
-| `hale-space`       | Yer Aç / Free up space       | shows what fills the disk and moves what one picks to the trash         |
+| `hale-space`       | Yer Aç / Free Up Space       | shows what fills the disk and moves what one picks to the trash         |
 | `hale-backup`      | Yedek / Backup               | copies one's files to a USB disk, checks them, brings them back         |
-| `hale-first-steps` | İlk Adımlar / First steps    | what one used before, what does it here, and three more ways to begin   |
+| `hale-first-steps` | İlk Adımlar / First Steps    | what one used before, what does it here, and three more ways to begin   |
 
-    make build                       build/hale-…; fetches the crates, Cargo.lock says which
+    make build                       build/hale-apps; fetches the crates, Cargo.lock says which
     make check                       formatting, lints, tests, desktop files and units
     make install DESTDIR=… PREFIX=/usr
     make links                       whether the apps in First steps are still on Flathub (network)
+
+All four are one file with four names (hard links; copy them with `cp -a`), because most of each is the same
+toolkit. They are not symbolic links: haled tells the person which app asks by the name of its file.
 
 Desktop files are `org.halelinux.{send,space,backup,firststeps}`. Units for the person's session, enabled by
 the preset of the image: `hale-first-steps.service` and `hale-backup-remind.timer`.
@@ -36,7 +39,7 @@ person approves that once and can undo it in Hale Center. An image that allows p
 Fedora's workstation zone does, never shows this page. Files arrive in the downloads folder or the one that was
 chosen, under a clean name, never over another file, and half ones do not stay.
 
-## Free up space
+## Free Up Space
 
 Looks only at the home folder, on its own disk, and never follows links. It shows large files, downloads nobody
 opened, copies (equal byte for byte), leftovers of removed apps and the trash. Nothing is chosen in advance.
@@ -70,3 +73,6 @@ They use temporary folders and services that only pretend. `HALE_APPS_MOUNT=1` a
 systems in image files (a full disk, a second disk, NTFS pulled out while writing). `HALE_APPS_OUT=folder` keeps a
 picture of every page, by day and by night, in both languages and on small screens. The page of Send is tried with
 `node` when that is installed.
+
+`tests/browser/run.sh` opens the page of Send in Chromium, WebKit and Firefox with playwright and sends a file each way;
+it is not part of `make check`, because browsers are large.

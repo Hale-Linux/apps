@@ -310,6 +310,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "hale-apps"
+version = "0.1.0"
+dependencies = [
+ "hale-backup",
+ "hale-first-steps",
+ "hale-send",
+ "hale-space",
+]
+
+[[package]]
 name = "hale-apps-common"
 version = "0.1.0"
 dependencies = [

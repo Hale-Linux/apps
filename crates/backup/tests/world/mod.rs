@@ -1,5 +1,5 @@
 //! A home and a disk that the tests of the engine share.
-#![allow(dead_code)] // no test needs all of it
+#![allow(dead_code, unused_imports)] // no test needs all of it
 
 pub use hale_apps_common::{files::Root, stop::Stop, testing::Place};
 pub use hale_backup::{

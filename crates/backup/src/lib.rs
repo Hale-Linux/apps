@@ -13,9 +13,12 @@ pub mod pages;
 pub mod restore;
 pub mod run;
 mod say;
+mod start;
 pub mod state;
 pub mod store;
 pub mod work;
 
 /// The name of the desktop file.
 pub const ID: &str = "org.halelinux.backup";
+
+pub use start::main;

@@ -7,8 +7,11 @@ pub mod app;
 pub mod copies;
 mod pages;
 pub mod scan;
+mod start;
 pub mod trash;
 pub mod work;
 
 /// The name of the desktop file.
 pub const ID: &str = "org.halelinux.space";
+
+pub use start::main;

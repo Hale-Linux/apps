@@ -1,11 +1,11 @@
 //! `hale-backup` opens the window; `hale-backup --remind` says a quiet word when it is time.
 
-use hale_apps_common::{bus::Buses, run};
-use hale_backup::{
+use crate::{
     ID,
     app::Backup,
     work::{Computer, Places, remind},
 };
+use hale_apps_common::{bus::Buses, run};
 use hale_ui::{Lang, t};
 use std::process::ExitCode;
 
@@ -16,7 +16,8 @@ Yedek / Backup: copies your files to a disk, and brings them back.
     --help      this text
     --version   the version of this program";
 
-fn main() -> ExitCode {
+/// Starts the program.
+pub fn main() -> ExitCode {
     let all = match run::arguments(HELP) {
         Err(code) => return code,
         Ok(all) => all,

@@ -141,7 +141,7 @@ fn programs(app: &Steps, env: &Env) -> Node<Msg> {
     }
     let (state, word) = activity(app);
     sheet("programs", t("Eskiden ne kullanıyordun?", "What did you use before?"))
-        .back(t("İlk Adımlar", "First steps"), Msg::Back)
+        .back(t("İlk Adımlar", "First Steps"), Msg::Back)
         .parts(parts)
         .state(state, word, Words::default())
         .draw(env)
@@ -236,7 +236,7 @@ fn looks(app: &Steps, env: &Env) -> Node<Msg> {
     ));
     sheet("looks", t("Nasıl görünsün?", "How should it look?"))
         .lead(t("Seçtiğin hemen uygulanır.", "What you choose is applied at once."))
-        .back(t("İlk Adımlar", "First steps"), Msg::Back)
+        .back(t("İlk Adımlar", "First Steps"), Msg::Back)
         .parts(trouble(app).into_iter().chain([all, more]))
         .draw(env)
 }
@@ -285,7 +285,7 @@ fn memo(app: &Steps, env: &Env) -> Node<Msg> {
     };
     sheet("memo", t("Söylemen yeter.", "You can just say it."))
         .lead(detail)
-        .back(t("İlk Adımlar", "First steps"), Msg::Back)
+        .back(t("İlk Adımlar", "First Steps"), Msg::Back)
         .parts(trouble(app).into_iter().chain([keys, hint, say]))
         .right(action(word, Msg::Memo).id("open memo").icon(Icon::Right))
         .draw(env)

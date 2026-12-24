@@ -214,13 +214,11 @@ impl Store {
     /// Reads a list; only a complete one counts.
     fn read_list(&self, path: &str) -> Option<Entries> {
         let mut all = Entries::new();
-        let mut n = 0;
-        for row in rows(self.disk.read(&self.base.join(path)).ok()?) {
+        for (before, row) in rows(self.disk.read(&self.base.join(path)).ok()?).enumerate() {
             let row = row?;
             if row.end > 0 {
-                return (row.end == n + 1).then_some(all);
+                return (row.end == before as u64 + 1).then_some(all);
             }
-            n += 1;
             all.extend(row.read());
         }
         None

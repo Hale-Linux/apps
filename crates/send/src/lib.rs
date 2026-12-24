@@ -13,9 +13,12 @@ mod pages;
 pub mod qr;
 pub mod seal;
 pub mod server;
+mod start;
 pub mod work;
 
 /// The name of the desktop file.
 pub const ID: &str = "org.halelinux.send";
 /// The port the phone connects to.
 pub const PORT: u16 = 4253;
+
+pub use start::main;
