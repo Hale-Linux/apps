@@ -2,7 +2,7 @@
 
 use crate::{
     ID,
-    app::Send,
+    app::{Msg, Send},
     work::{Computer, Places, Window},
 };
 use hale_apps_common::{bus::Buses, run};
@@ -26,5 +26,5 @@ pub fn main() -> ExitCode {
     }
     let window = Window(Computer::new(Places::here(), Buses::default()));
     let shape = run::Window { title: t("Aktar", "Send"), id: ID, size: (940, 740) };
-    run::show(Send::new(Box::new(window), files), shape)
+    run::show(Send::new(Box::new(window), files), Msg::Looks, shape)
 }

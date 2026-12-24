@@ -1,6 +1,9 @@
 //! Opens the window of a program.
 
-use crate::looks::Looks;
+use crate::{
+    follow::Following,
+    looks::{self, Looks},
+};
 use hale_ui::{App, Lang, Options, Words, wayland};
 use std::process::ExitCode;
 
@@ -14,9 +17,11 @@ pub struct Window {
     pub size: (u32, u32),
 }
 
-/// Shows a program until it ends. The toolkit gives it the design of the person.
-pub fn show<A: App>(app: A, window: Window) -> ExitCode {
-    let Looks { mood, still } = Looks::now();
+/// Shows a program until it ends. The toolkit gives it the design of the person, `say` tells it when the
+/// desktop turns to night or day.
+pub fn show<A: App<Msg: Send>>(app: A, say: fn(Looks) -> A::Msg, window: Window) -> ExitCode {
+    let app = Following::new(app, say, looks::here());
+    let Looks { mood, still } = app.looks();
     let options = Options { lang: Lang::detect(), mood, still };
     let surface = wayland::Surface::Window {
         title: window.title.get(options.lang).to_owned(),

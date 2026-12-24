@@ -2,7 +2,7 @@
 
 use crate::{
     ID,
-    app::Steps,
+    app::{Msg, Steps},
     table::Shelves,
     work::{Computer, first_time, mark},
 };
@@ -33,5 +33,5 @@ pub fn main() -> ExitCode {
         None => {}
     }
     let window = run::Window { title: t("İlk Adımlar", "First Steps"), id: ID, size: (940, 700) };
-    run::show(Steps::new(Box::new(Computer::new(Shelves::here(), Buses::default()))), window)
+    run::show(Steps::new(Box::new(Computer::new(Shelves::here(), Buses::default()))), Msg::Looks, window)
 }

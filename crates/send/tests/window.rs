@@ -1,6 +1,6 @@
 //! The pages, with a made-up computer behind them.
 
-use hale_apps_common::testing::{Play, every_way};
+use hale_apps_common::testing::{Play, every_way, follows_the_desktop};
 use hale_send::{
     app::{Guest, Msg, Send},
     hub::{Event, Fail},
@@ -168,6 +168,12 @@ fn the_code_is_black_on_white_in_every_design() {
         let (black, white) = (many(&play, 0xFF00_0000) - before, many(&play, 0xFFFF_FFFF));
         assert!(black > 5_000 && white > black, "{}: {black} black and {white} white", look.name);
     }
+}
+
+/// The desktop turns to day and night while the window is open.
+#[test]
+fn it_follows_night_and_day() {
+    follows_the_desktop(Send::new(Box::new(Fake::default()), vec![]), Msg::Looks, |_| {});
 }
 
 #[test]

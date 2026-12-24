@@ -1,11 +1,14 @@
 //! For the tests of the programs: a window on a made-up screen, and a bus nobody else is on.
 
+use crate::{follow::Following, looks::Looks};
 use hale_ui::{App, Lang, Mood, Options, headless::Stage};
 use std::{
     fs,
     io::{BufRead, BufReader},
     path::PathBuf,
     process::{Child, Command, Stdio},
+    thread,
+    time::{Duration, Instant},
 };
 
 /// A window on a made-up screen.
@@ -78,6 +81,43 @@ pub fn every_way() -> Vec<Way> {
         all.push(way(format!("en-{name}-grown"), Lang::En, grown));
     }
     all
+}
+
+/// An open window has to follow the desktop from night to day and back, the last of quick changes included.
+/// `prepare` brings the program where it has to hear of it.
+#[track_caller]
+pub fn follows_the_desktop<A: App<Msg: Send>>(
+    app: A,
+    say: fn(Looks) -> A::Msg,
+    prepare: impl FnOnce(&mut Play<Following<A>>),
+) {
+    let place = Place::new(&format!("looks-{}", std::any::type_name::<A>().replace("::", "-")));
+    let turn = |scheme: &str| {
+        let new = place.write("kdeglobals.new", format!("[General]\nColorScheme={scheme}\n"));
+        fs::rename(new, place.at("kdeglobals")).unwrap();
+    };
+    turn("HaleGece");
+    let app = Following::new(app, say, vec![place.at("kdeglobals")]);
+    let mut play = Play::new(app, (940, 700), 1.0, Lang::Tr, Mood::Night);
+    prepare(&mut play);
+    let is = |play: &Play<Following<A>>, mood: Mood| {
+        let p = mood.palette().panel;
+        play.stage.pixels()[0] == u32::from_be_bytes([255, p.r, p.g, p.b])
+    };
+    assert!(is(&play, Mood::Night));
+    for (schemes, mood) in [
+        (["HaleGunduz"].as_slice(), Mood::Day),
+        (&["HaleGece"], Mood::Night),
+        (&["HaleGunduz", "HaleGece", "HaleGunduz"], Mood::Day),
+    ] {
+        schemes.iter().for_each(|s| turn(s));
+        let end = Instant::now() + Duration::from_secs(5);
+        while !is(&play, mood) && Instant::now() < end {
+            thread::sleep(Duration::from_millis(20));
+            play.stage.advance(20.0);
+        }
+        assert!(is(&play, mood), "the window did not turn to {mood:?}");
+    }
 }
 
 impl<A: App> Play<A> {

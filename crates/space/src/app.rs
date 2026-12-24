@@ -6,7 +6,7 @@ use crate::{
     trash::{Thrown, Why},
     work::{Ask, Backend, Told},
 };
-use hale_apps_common::count;
+use hale_apps_common::{count, looks::Looks};
 use hale_ui::{Words, lang::bytes, prelude::*};
 use std::{collections::HashSet, path::PathBuf, sync::Arc};
 
@@ -57,6 +57,8 @@ pub struct News {
 /// Everything that can happen.
 #[derive(Clone, Debug)]
 pub enum Msg {
+    /// The desktop has turned to night or day, or nothing shall move.
+    Looks(Looks),
     /// Opens a page.
     Go(Page),
     /// Chooses something in the list, or no longer.
@@ -321,6 +323,7 @@ impl App for Space {
         // by the time it is done.
         let busy = self.doing.is_some();
         match msg {
+            Msg::Looks(looks) => looks.apply(cx),
             Msg::Told(told) => self.told(*told),
             Msg::Go(page) if !matches!(self.doing, Some(Doing::Throwing(..) | Doing::Emptying(..))) => {
                 self.go(page, cx);

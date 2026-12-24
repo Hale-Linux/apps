@@ -5,7 +5,7 @@ use crate::{
     pages,
     work::{Ask, Backend, Door, Standing, Tell, Told},
 };
-use hale_apps_common::portal::is_web;
+use hale_apps_common::{looks::Looks, portal::is_web};
 use hale_ui::{Picture, Words, prelude::*};
 use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::Arc};
 
@@ -52,6 +52,8 @@ pub enum Guest {
 /// Everything that can happen.
 #[derive(Clone, Debug)]
 pub enum Msg {
+    /// The desktop has turned to night or day, or nothing shall move.
+    Looks(Looks),
     /// Looks at the network again, or makes a new code.
     Again,
     /// This network is at home.
@@ -232,8 +234,9 @@ impl App for Send {
         self.backend.ask(Ask::Look);
     }
 
-    fn update(&mut self, msg: Msg, _cx: &mut Cx<Msg>) {
+    fn update(&mut self, msg: Msg, cx: &mut Cx<Msg>) {
         match msg {
+            Msg::Looks(looks) => looks.apply(cx),
             Msg::Told(told) => self.told(*told),
             Msg::Again => {
                 self.news = None;

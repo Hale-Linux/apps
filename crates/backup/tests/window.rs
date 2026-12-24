@@ -1,6 +1,6 @@
 //! The pages, with a made-up computer behind them.
 
-use hale_apps_common::testing::{Play, every_way};
+use hale_apps_common::testing::{Play, every_way, follows_the_desktop};
 use hale_backup::{
     app::{Backup, Msg, Page},
     content::Content,
@@ -227,6 +227,18 @@ fn a_locked_disk_asks_for_its_password_first() {
     fake.last(&Ask::Unlock(d, Secret::new("x".into())));
     play.tell(told(Told::Unlocked(Err(hale_ui::t("Parola doğru değil.", "Wrong.")))));
     play.shows("Parola doğru değil.");
+}
+
+/// The desktop turns to day and night while the window is open, also while a backup runs.
+#[test]
+fn it_follows_night_and_day() {
+    follows_the_desktop(Backup::new(Box::new(Fake::default())), Msg::Looks, |play| {
+        play.tell(told(Told::State(state())));
+        play.tell(told(Told::Disks(vec![disk("Seagate", Cover::Open)])));
+        play.tell(Msg::Start);
+        play.tell(told(Told::Progress(Progress::Copying(GB, 3 * GB))));
+        play.shows("1 GB / 3 GB");
+    });
 }
 
 #[test]

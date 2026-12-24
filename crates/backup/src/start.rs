@@ -2,7 +2,7 @@
 
 use crate::{
     ID,
-    app::Backup,
+    app::{Backup, Msg},
     work::{Computer, Places, remind},
 };
 use hale_apps_common::{bus::Buses, run};
@@ -34,5 +34,5 @@ pub fn main() -> ExitCode {
         None => {}
     }
     let window = run::Window { title: t("Yedek", "Backup"), id: ID, size: (940, 700) };
-    run::show(Backup::new(Box::new(Computer::new(places, buses))), window)
+    run::show(Backup::new(Box::new(Computer::new(places, buses))), Msg::Looks, window)
 }

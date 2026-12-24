@@ -2,7 +2,7 @@
 
 use hale_apps_common::{
     bus::Buses,
-    testing::{Daemon, Place, Play, every_way},
+    testing::{Daemon, Place, Play, every_way, follows_the_desktop},
 };
 use hale_first_steps::{
     app::{Doing, Msg, Page, Steps},
@@ -184,6 +184,12 @@ fn the_services_hear_what_the_contract_says() {
     let mut heard = log.lock().unwrap().clone();
     heard.sort();
     assert_eq!(heard, ["assistant", "auto"]);
+}
+
+/// The desktop turns to day and night while the window is open.
+#[test]
+fn it_follows_night_and_day() {
+    follows_the_desktop(Steps::new(Box::new(Fake::default())), Msg::Looks, |_| {});
 }
 
 #[test]

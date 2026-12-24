@@ -5,6 +5,7 @@ use crate::{
     table::Table,
     work::{Ask, Backend, Look, Tell, Told},
 };
+use hale_apps_common::looks::Looks;
 use hale_ui::{Words, prelude::*};
 use std::{
     collections::{HashMap, HashSet},
@@ -40,6 +41,8 @@ pub enum Doing {
 /// Everything that can happen.
 #[derive(Clone, Debug)]
 pub enum Msg {
+    /// The desktop has turned to night or day, or nothing shall move.
+    Looks(Looks),
     /// Opens a page.
     Go(Page),
     /// One step back.
@@ -151,6 +154,7 @@ impl App for Steps {
 
     fn update(&mut self, msg: Msg, cx: &mut Cx<Msg>) {
         match msg {
+            Msg::Looks(looks) => looks.apply(cx),
             Msg::Told(told) => self.told(told),
             Msg::Go(page) => self.go(page, cx),
             Msg::Back => {

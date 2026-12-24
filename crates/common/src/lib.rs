@@ -3,6 +3,7 @@
 
 pub mod bus;
 pub mod files;
+pub mod follow;
 pub mod frame;
 pub mod haled;
 pub mod looks;

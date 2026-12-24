@@ -1,6 +1,11 @@
 //! `hale-space` opens the window.
 
-use crate::{ID, app::Space, scan::Places, work::Computer};
+use crate::{
+    ID,
+    app::{Msg, Space},
+    scan::Places,
+    work::Computer,
+};
 use hale_apps_common::{bus::Buses, run};
 use hale_ui::t;
 use std::process::ExitCode;
@@ -23,5 +28,5 @@ pub fn main() -> ExitCode {
     }
     let computer = Computer::new(Places::here(), Buses::default());
     let window = run::Window { title: t("Yer Aç", "Free Up Space"), id: ID, size: (940, 700) };
-    run::show(Space::new(Box::new(computer)), window)
+    run::show(Space::new(Box::new(computer)), Msg::Looks, window)
 }

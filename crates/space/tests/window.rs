@@ -2,7 +2,7 @@
 
 use hale_apps_common::{
     files::Identity,
-    testing::{Play, every_way},
+    testing::{Play, every_way, follows_the_desktop},
 };
 use hale_space::{
     app::{Msg, Page, Space},
@@ -169,6 +169,17 @@ fn a_look_that_failed_says_so() {
     let mut play = Play::usual(Space::new(Box::new(Fake::default())));
     play.tell(told(Told::Report(None)));
     play.shows("Dosyalarına bakılamadı.");
+}
+
+/// The desktop turns to day and night while the window is open, also while files move.
+#[test]
+fn it_follows_night_and_day() {
+    follows_the_desktop(Space::new(Box::new(Fake::default())), Msg::Looks, |play| {
+        play.tell(told(Told::Report(Some(Box::new(report())))));
+        play.tell(Msg::Go(Page::Films));
+        play.tell(Msg::All);
+        play.tell(Msg::Throw);
+    });
 }
 
 #[test]

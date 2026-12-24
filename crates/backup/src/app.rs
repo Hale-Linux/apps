@@ -11,6 +11,7 @@ use crate::{
     store::{About, Entry},
     work::{Ask, Backend, Tell, To, Told, is_ready},
 };
+use hale_apps_common::looks::Looks;
 use hale_ui::{Secret, Words, prelude::*};
 use std::{path::PathBuf, sync::Arc};
 
@@ -66,6 +67,8 @@ const MOST: usize = 200;
 /// Everything that can happen.
 #[derive(Clone)]
 pub enum Msg {
+    /// The desktop has turned to night or day, or nothing shall move.
+    Looks(Looks),
     /// Opens a page.
     Go(Page),
     /// Shows all of a long folder.
@@ -351,6 +354,7 @@ impl App for Backup {
 
     fn update(&mut self, msg: Msg, cx: &mut Cx<Msg>) {
         match msg {
+            Msg::Looks(looks) => return looks.apply(cx),
             Msg::Told(told) => return self.told(*told, cx),
             Msg::Stop => return self.backend.ask(Ask::Stop),
             _ if self.doing.is_some() => return,

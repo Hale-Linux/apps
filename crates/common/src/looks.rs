@@ -1,6 +1,6 @@
 //! Night or day, and whether anything may move, read from KDE's settings.
 
-use hale_ui::Mood;
+use hale_ui::{Cx, Mood};
 use std::{
     collections::HashMap,
     ffi::OsString,
@@ -21,7 +21,11 @@ pub struct Looks {
     pub still: bool,
 }
 
-/// The files KDE's settings can stand in, the strongest first.
+/// The files the settings of this person can stand in, the strongest first.
+pub fn here() -> Vec<PathBuf> {
+    files(&std::env::home_dir().unwrap_or_default(), |name| std::env::var_os(name))
+}
+
 fn files(home: &Path, env: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
     let own = env("XDG_CONFIG_HOME").map(PathBuf::from).filter(|p| p.is_absolute());
     let own = own.unwrap_or_else(|| home.join(".config"));
@@ -33,9 +37,14 @@ fn files(home: &Path, env: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
 }
 
 impl Looks {
-    /// The ones in force for this person.
-    pub fn now() -> Self {
-        let files = files(&std::env::home_dir().unwrap_or_default(), |name| std::env::var_os(name));
+    /// Gives them to an open window.
+    pub fn apply<M>(self, cx: &mut Cx<M>) {
+        cx.set_mood(self.mood);
+        cx.set_still(self.still);
+    }
+
+    /// What these files say, the strongest first.
+    pub fn of(files: &[PathBuf]) -> Self {
         let texts: Vec<String> = files.iter().filter_map(|f| fs::read_to_string(f).ok()).collect();
         Self::read(&texts)
     }
