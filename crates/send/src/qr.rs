@@ -6,8 +6,12 @@ use qrcodegen::{QrCode, QrCodeEcc};
 /// The quiet edge that cameras need around the code, in squares.
 const EDGE: u32 = 4;
 
-/// Draws an address as a code of about `size` pixels. Always dark on light: many phones cannot read the
-/// other way round.
+fn colour(dark: bool) -> u32 {
+    if dark { 0xFF00_0000 } else { 0xFFFF_FFFF }
+}
+
+/// Draws an address as a code of about `size` pixels. Always black on white, whatever the design
+/// of the desktop: many phones cannot read weak colours or the other way round.
 pub fn draw(address: &str, size: u32) -> Option<Picture> {
     let code = QrCode::encode_text(address, QrCodeEcc::Medium).ok()?;
     let n = code.size() as u32 + 2 * EDGE;
@@ -19,7 +23,7 @@ pub fn draw(address: &str, size: u32) -> Option<Picture> {
     };
     Some(Picture::painted(side, side, move |x, y, row| {
         for (p, x) in row.iter_mut().zip(x..) {
-            *p = if dark(x, y) { 0xFF25_201B } else { 0xFFFF_FFFF };
+            *p = colour(dark(x, y));
         }
     }))
 }

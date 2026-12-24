@@ -2,6 +2,7 @@
 
 use crate::{
     app::{Doing, Msg, News, Page, Space},
+    parts,
     scan::{Report, Seen, Thing},
     trash::{Emptied, Why},
 };
@@ -189,20 +190,16 @@ fn bar(r: &Report, env: &Env) -> Node<Msg> {
     let s = r.sizes;
     let own = s.films + s.pictures + s.music + s.other + s.apps + s.trash;
     let used = r.total.saturating_sub(r.free);
-    let p = env.palette();
-    let tone = |by: f32| Some(Ink::Raw(p.accent.mix(p.panel, by)));
+    let c = parts::colours(env.palette());
+    let of = |colour| Some(Ink::Raw(colour));
     let parts: Vec<(Words, u64, Option<Ink>)> = [
-        (t("Filmler", "Films"), s.films, tone(0.0)),
-        (t("Fotoğraflar", "Photos"), s.pictures, tone(0.3)),
-        (t("Müzik", "Music"), s.music, tone(0.5)),
-        (t("Diğer dosyalar", "Other files"), s.other, tone(0.65)),
-        (t("Uygulama verileri", "App data"), s.apps, Some(Ink::Raw(p.text3.mix(p.panel, 0.15)))),
-        (t("Çöp kutusu", "Trash"), s.trash, Some(Ink::Red)),
-        (
-            t("Sistem ve uygulamalar", "System and apps"),
-            used.saturating_sub(own),
-            Some(Ink::Raw(p.text3.mix(p.panel, 0.55))),
-        ),
+        (t("Filmler", "Films"), s.films, of(c.films)),
+        (t("Fotoğraflar", "Photos"), s.pictures, of(c.photos)),
+        (t("Müzik", "Music"), s.music, of(c.music)),
+        (t("Diğer dosyalar", "Other files"), s.other, of(c.other)),
+        (t("Uygulama verileri", "App data"), s.apps, of(c.apps)),
+        (t("Çöp kutusu", "Trash"), s.trash, of(c.trash)),
+        (t("Sistem ve uygulamalar", "System and apps"), used.saturating_sub(own), of(c.system)),
         (t("Boş", "Free"), r.free, None),
     ]
     .into_iter()
