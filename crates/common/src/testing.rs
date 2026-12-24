@@ -166,12 +166,14 @@ impl<A: App> Play<A> {
     }
 
     /// Keeps the picture when `HALE_APPS_OUT` says where. No word on it may break inside; a path and a long
-    /// name from outside have no better place.
+    /// name from outside have no better place. And an apostrophe is a printed one, not the straight one of the keys.
     #[track_caller]
     pub fn keep(&self, name: &str) {
         let outside = |w: &str| w.contains('/') || w.chars().count() > 24;
         let broken = self.stage.broken().iter().find(|t| !t.split_whitespace().any(outside));
         assert_eq!(broken, None, "a word breaks in {name}");
+        let straight = self.stage.words().iter().find(|w| w.contains('\''));
+        assert_eq!(straight, None, "a straight apostrophe in {name}");
         if let Ok(dir) = std::env::var("HALE_APPS_OUT") {
             self.stage.save(format!("{dir}/{name}.png")).unwrap();
         }

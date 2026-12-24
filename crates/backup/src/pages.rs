@@ -170,7 +170,7 @@ fn about(d: &Disk) -> Words {
         ),
         Cover::Locked => t(format!("“{n}” takılı ve kilitli."), format!("“{n}” is plugged in and locked.")),
         Cover::Blank => t(
-            format!("“{n}” takılı ama bu bilgisayar içini okuyamıyor. Seçenekler'den yedek için hazırlayabilirsin."),
+            format!("“{n}” takılı ama bu bilgisayar içini okuyamıyor. Seçenekler’den yedek için hazırlayabilirsin."),
             format!(
                 "“{n}” is plugged in, but this computer cannot read it. You can prepare it for backups under Options."
             ),
@@ -222,7 +222,7 @@ fn prepare(app: &Backup, env: &Env) -> Node<Msg> {
     }
     let fields = column([first.node().width(FILL), second.node().width(FILL)]).gap(20.0).width(FILL).max_width(420.0);
     let forgotten = frame::small(t(
-        "Parolayı unutursan yedeği hiç kimse açamaz, biz de açamayız. Disk başka Linux bilgisayarlarda da açılır, Windows ve Mac'te açılmaz.",
+        "Parolayı unutursan yedeği hiç kimse açamaz, biz de açamayız. Disk başka Linux bilgisayarlarda da açılır, Windows ve Mac’te açılmaz.",
         "If you forget the password, nobody can open the backup, and neither can we. The disk also opens on other Linux computers, but not on Windows or a Mac.",
     ));
     let held = env.held("prepare");
@@ -319,7 +319,7 @@ fn because(why: Why) -> Words {
     match why {
         Why::Changing => t("Sürekli değişiyordu", "It kept changing"),
         Why::Unreadable => t("Okunamadı", "It could not be read"),
-        Why::TooLarge => t("Bu disk 4 GB'tan büyük dosya almıyor", "This disk does not take files over 4 GB"),
+        Why::TooLarge => t("Bu disk 4 GB’tan büyük dosya almıyor", "This disk does not take files over 4 GB"),
         Why::Refused => t("Disk bu dosyayı almadı", "The disk did not take this file"),
     }
 }

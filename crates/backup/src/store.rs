@@ -106,7 +106,7 @@ fn random_id() -> Result<String, Errno> {
 fn text_for(lang: Lang, about: &About) -> String {
     match lang {
         Lang::Tr => format!(
-            "Bu klasör, Hale'nin Yedek uygulamasının “{}” için aldığı yedektir.\r\n\r\n\
+            "Bu klasör, Hale’nin Yedek uygulamasının “{}” için aldığı yedektir.\r\n\r\n\
              “{}” klasöründe dosyaların bugünkü hâlleri, kendi adlarıyla durur.\r\n\
              “{}” klasöründe değişen ve silinen dosyaların önceki hâlleri, tarihleriyle durur.\r\n\r\n\
              Dosyaları açmak veya kopyalamak için hiçbir programa gerek yok, her bilgisayarda açılırlar.\r\n\

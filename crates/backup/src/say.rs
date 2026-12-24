@@ -209,7 +209,7 @@ pub(crate) fn reminder(state: &State, now: i64) -> (Words, Words) {
     (
         t(format!("Son yedek {}", when.tr), format!("Last backup {}", when.en)),
         t(
-            format!("Uygun olunca “{}” diskini takıp Yedek'i açman yeter.", last.disk),
+            format!("Uygun olunca “{}” diskini takıp Yedek’i açman yeter.", last.disk),
             format!("When it suits you, plug in “{}” and open Backup.", last.disk),
         ),
     )
