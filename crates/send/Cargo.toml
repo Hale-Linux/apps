@@ -1,5 +1,6 @@
 [package]
 name = "hale-send"
+description = "Moves photos, files and text between a phone and the computer"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,8 +10,16 @@ publish.workspace = true
 [dependencies]
 hale-apps-common.workspace = true
 hale-ui.workspace = true
+chacha20.workspace = true
+chacha20poly1305.workspace = true
+qrcodegen.workspace = true
+rustix.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+hale-apps-common = { workspace = true, features = ["testing"] }
+zbus = { workspace = true, features = ["service"] }
 
 [lints]
 workspace = true
