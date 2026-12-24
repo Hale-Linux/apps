@@ -1,0 +1,87 @@
+{
+ "version": 1,
+ "name": "Plak",
+ "look": "night",
+ "moods": {
+  "day": {
+   "accent": "#A8501B",
+   "accentText": "#A8501B",
+   "action": "#3C312A",
+   "base": "#F7ECD3",
+   "border": "#3C312A42",
+   "bronze": "#A8501B",
+   "green": "#3E6E4B",
+   "hairline": "#3C312A29",
+   "hover": "#EADFC7",
+   "onAccent": "#FFFFFF",
+   "onAction": "#F7ECD3",
+   "orange": "#8A5A17",
+   "panel": "#FBF5E8",
+   "raised": "#FDFBF6",
+   "red": "#98453C",
+   "ring": "#A8501B",
+   "selection": "#A8501B42",
+   "shadow": "#2A272338",
+   "sheet": "#FDFBF6",
+   "sky": "#F7ECD3",
+   "text": "#3C312A",
+   "text2": "#564B42",
+   "text3": "#756A5D"
+  },
+  "night": {
+   "accent": "#F08A3C",
+   "accentText": "#F08A3C",
+   "action": "#F2DFBF",
+   "base": "#2B211B",
+   "border": "#F2DFBF57",
+   "bronze": "#F08A3C",
+   "green": "#B8BB56",
+   "hairline": "#F2DFBF1A",
+   "hover": "#493C31",
+   "onAccent": "#1B1712",
+   "onAction": "#2A1710",
+   "orange": "#F5B945",
+   "panel": "#372B22",
+   "raised": "#3E3229",
+   "red": "#F08672",
+   "ring": "#FFC15E",
+   "selection": "#F08A3C42",
+   "shadow": "#00000070",
+   "sheet": "#33271F",
+   "sky": "#2A1710",
+   "text": "#F2DFBF",
+   "text2": "#D6C4A8",
+   "text3": "#B4A48C"
+  }
+ },
+ "sky": {
+  "day": {
+   "bottom": "#F7ECD3",
+   "light": "#FDFAF3",
+   "middle": "#F7EACF",
+   "top": "#F7ECD3",
+   "warm": "#D7AC87"
+  },
+  "night": {
+   "bottom": "#2A1710",
+   "coolGlow": "#E67E36",
+   "crest": "#FDBA5A",
+   "haze": "#CF682E",
+   "middle": "#C65A22",
+   "top": "#3A1D12",
+   "warmEdge": "#F49845"
+  }
+ },
+ "fonts": {
+  "heading": "Schibsted Grotesk",
+  "mono": "JetBrains Mono",
+  "text": "Inter"
+ },
+ "scale": 1,
+ "radius": 0,
+ "motion": {
+  "normal": 220,
+  "quick": 120,
+  "slow": 420
+ }
+}

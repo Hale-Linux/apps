@@ -173,13 +173,14 @@ fn a_look_that_failed_says_so() {
 
 #[test]
 fn every_page_in_pictures() {
-    for (way, size, scale, lang, mood) in every_way() {
+    for look in every_way() {
+        let way = look.name;
         let new = || {
-            let mut play = Play::new(Space::new(Box::new(Fake::default())), size, scale, lang, mood);
+            let mut play = look.open(Space::new(Box::new(Fake::default())));
             play.tell(told(Told::Report(Some(Box::new(report())))));
             play
         };
-        let mut play = Play::new(Space::new(Box::new(Fake::default())), size, scale, lang, mood);
+        let mut play = look.open(Space::new(Box::new(Fake::default())));
         play.tell(told(Told::Seen(Seen::Files(48_211))));
         play.keep(&format!("space-0-looking-{way}"));
         let mut play = new();

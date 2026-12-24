@@ -231,9 +231,10 @@ fn a_locked_disk_asks_for_its_password_first() {
 
 #[test]
 fn every_page_in_pictures() {
-    for (way, size, scale, lang, mood) in every_way() {
+    for look in every_way() {
+        let way = look.name;
         let new = |state: State, disks: Vec<Disk>| {
-            let mut play = Play::new(Backup::new(Box::new(Fake::default())), size, scale, lang, mood);
+            let mut play = look.open(Backup::new(Box::new(Fake::default())));
             fill(&mut play, state, disks);
             play
         };

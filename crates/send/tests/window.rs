@@ -8,7 +8,7 @@ use hale_send::{
     server::Address,
     work::{Ask, Backend, Door, Standing, Tell, Told},
 };
-use hale_ui::{Lang, Mood, t};
+use hale_ui::{Lang, t};
 use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 #[derive(Clone, Default)]
@@ -158,26 +158,23 @@ fn another_network_ends_everything() {
     play.shows("Yarıda kaldı");
 }
 
-/// How many squares of the picture are pure black, and how many pure white.
-fn code_colours(play: &Play<Send>) -> (usize, usize) {
-    let many = |colour| play.stage.pixels().iter().filter(|p| **p == colour).count();
-    (many(0xFF00_0000), many(0xFFFF_FFFF))
-}
-
 #[test]
-fn the_code_is_black_on_white_by_night_and_by_day() {
-    for mood in [Mood::Night, Mood::Day] {
-        let mut play = Play::new(Send::new(Box::new(Fake::default()), vec![]), (940, 700), 1.0, Lang::Tr, mood);
+fn the_code_is_black_on_white_in_every_design() {
+    for look in every_way() {
+        let mut play = look.open(Send::new(Box::new(Fake::default()), vec![]));
+        let many = |play: &Play<Send>, colour| play.stage.pixels().iter().filter(|p| **p == colour).count();
+        let before = many(&play, 0xFF00_0000);
         play.tell(told(Told::Standing(serving(Door::Open))));
-        let (black, white) = code_colours(&play);
-        assert!(black > 10_000 && white > black, "{mood:?}: {black} black and {white} white");
+        let (black, white) = (many(&play, 0xFF00_0000) - before, many(&play, 0xFFFF_FFFF));
+        assert!(black > 5_000 && white > black, "{}: {black} black and {white} white", look.name);
     }
 }
 
 #[test]
 fn every_page_in_pictures() {
-    for (way, size, scale, lang, mood) in every_way() {
-        let mut play = Play::new(Send::new(Box::new(Fake::default()), vec![]), size, scale, lang, mood);
+    for look in every_way() {
+        let way = look.name;
+        let mut play = look.open(Send::new(Box::new(Fake::default()), vec![]));
         play.tell(told(Told::Folder("/home/ada/İndirilenler".into())));
         for (name, s) in [
             ("0-nothing", Standing::NoNetwork),

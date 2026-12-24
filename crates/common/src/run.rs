@@ -14,7 +14,7 @@ pub struct Window {
     pub size: (u32, u32),
 }
 
-/// Shows a program until it ends.
+/// Shows a program until it ends. The toolkit gives it the design of the person.
 pub fn show<A: App>(app: A, window: Window) -> ExitCode {
     let Looks { mood, still } = Looks::now();
     let options = Options { lang: Lang::detect(), mood, still };

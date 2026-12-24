@@ -188,8 +188,9 @@ fn the_services_hear_what_the_contract_says() {
 
 #[test]
 fn every_page_in_pictures() {
-    for (way, size, scale, lang, mood) in every_way() {
-        let mut play = Play::new(Steps::new(Box::new(Fake::default())), size, scale, lang, mood);
+    for look in every_way() {
+        let way = look.name;
+        let mut play = look.open(Steps::new(Box::new(Fake::default())));
         play.keep(&format!("steps-0-home-{way}"));
         play.tell(Msg::Go(Page::Programs));
         play.keep(&format!("steps-1-programs-{way}"));

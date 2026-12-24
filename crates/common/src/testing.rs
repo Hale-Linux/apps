@@ -14,20 +14,70 @@ pub struct Play<A: App> {
     pub stage: Stage<A>,
 }
 
-/// A name, a size, a scale, a language and a mood.
-pub type Way = (&'static str, (u32, u32), f32, Lang, Mood);
+/// The smallest window in which every page works.
+pub const SMALLEST: (u32, u32) = (600, 460);
 
-/// The sizes, languages and moods every page is looked at in.
+/// Designs of people, as `hale-design` writes them: a light one with a grey accent, a violet and a brown one.
+pub const DESIGNS: [(&str, Mood, &str); 3] = [
+    ("paper", Mood::Day, include_str!("../tests/looks/paper.json")),
+    ("sunset", Mood::Night, include_str!("../tests/looks/sunset.json")),
+    ("record", Mood::Night, include_str!("../tests/looks/record.json")),
+];
+
+/// One of the ways every page is looked at in.
+pub struct Way {
+    /// What its pictures are called.
+    pub name: String,
+    size: (u32, u32),
+    scale: f32,
+    lang: Lang,
+    mood: Mood,
+    /// The design of the person, empty for Hale's own.
+    design: String,
+}
+
+impl Way {
+    /// Opens a program in it.
+    pub fn open<A: App>(&self, app: A) -> Play<A> {
+        let mut play = Play::new(app, self.size, self.scale, self.lang, self.mood);
+        if !self.design.is_empty() {
+            play.stage.follow(&self.design, SMALLEST);
+        }
+        play
+    }
+}
+
+/// The sizes, languages, moods and designs every page is looked at in.
 pub fn every_way() -> Vec<Way> {
-    vec![
+    let hale = [
         ("tr-night", (940, 700), 1.0, Lang::Tr, Mood::Night),
         ("tr-day", (940, 700), 1.0, Lang::Tr, Mood::Day),
         ("en-night", (940, 700), 1.0, Lang::En, Mood::Night),
         ("en-day", (940, 700), 1.0, Lang::En, Mood::Day),
-        ("tr-small", (600, 460), 1.0, Lang::Tr, Mood::Night),
-        ("en-small", (600, 460), 1.0, Lang::En, Mood::Day),
+        ("tr-small", SMALLEST, 1.0, Lang::Tr, Mood::Night),
+        ("en-small", SMALLEST, 1.0, Lang::En, Mood::Day),
         ("tr-large", (2400, 1500), 1.25, Lang::Tr, Mood::Day),
-    ]
+    ];
+    let mut all: Vec<Way> = hale
+        .into_iter()
+        .map(|(name, size, scale, lang, mood)| Way {
+            name: name.into(),
+            size,
+            scale,
+            lang,
+            mood,
+            design: String::new(),
+        })
+        .collect();
+    for (name, mood, design) in DESIGNS {
+        let way = |name: String, lang, design| Way { name, size: (940, 700), scale: 1.0, lang, mood, design };
+        all.push(way(format!("tr-{name}"), Lang::Tr, design.into()));
+        // With letters as large as they go in this window.
+        let grown = design.replace("\"scale\": 1,", "\"scale\": 2,");
+        assert_ne!(grown, design);
+        all.push(way(format!("en-{name}-grown"), Lang::En, grown));
+    }
+    all
 }
 
 impl<A: App> Play<A> {
