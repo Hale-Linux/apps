@@ -390,3 +390,17 @@ const post = async (path, body) => {
         assert_eq!(fs::read(c.p.at(&format!("in/{n}.bin"))).unwrap(), want, "{n}");
     }
 }
+
+/// "New code" ends one server and starts the next one with the same address.
+#[test]
+fn a_server_that_ended_leaves_its_port_at_once() {
+    let mut c = computer("port");
+    let at = c.at();
+    let near = Address { ip: Ipv4Addr::LOCALHOST, prefix: 8 };
+    for round in 0..200 {
+        c.server = None;
+        assert!(TcpStream::connect(at).is_err(), "round {round}: somebody still answers");
+        c.server = Some(Server::start(c.hub.clone(), near, at.port()).expect("the port is free"));
+        assert!(TcpStream::connect(at).is_ok());
+    }
+}

@@ -11,7 +11,7 @@ use std::{
         Arc,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
-    thread,
+    thread::{self, JoinHandle},
     time::Duration,
 };
 
@@ -56,19 +56,22 @@ struct Shared {
 pub struct Server {
     shared: Arc<Shared>,
     at: SocketAddr,
+    listener: Arc<TcpListener>,
+    listens: Option<JoinHandle<()>>,
 }
 
 impl Server {
     /// Starts to listen on this address only.
     pub fn start(hub: Arc<Hub>, near: Address, port: u16) -> io::Result<Self> {
-        let listener = TcpListener::bind((near.ip, port))?;
+        let listener = Arc::new(TcpListener::bind((near.ip, port))?);
         let at = listener.local_addr()?;
         let shared =
             Shared { hub, near, host: at.to_string(), stop: AtomicBool::new(false), lines: AtomicUsize::new(0) };
         let shared = Arc::new(shared);
-        let own = shared.clone();
-        thread::Builder::new().name("server".into()).spawn(move || listen(&listener, &own))?;
-        let own = Arc::downgrade(&shared);
+        let (own, ear) = (shared.clone(), listener.clone());
+        let listens = thread::Builder::new().name("server".into()).spawn(move || listen(&ear, &own))?;
+        let server = Self { shared, at, listener, listens: Some(listens) };
+        let own = Arc::downgrade(&server.shared);
         thread::Builder::new().name("care".into()).spawn(move || {
             while let Some(s) = own.upgrade().filter(|s| !s.stop.load(Ordering::Relaxed)) {
                 s.hub.look_after();
@@ -76,7 +79,7 @@ impl Server {
                 thread::sleep(Duration::from_secs(5));
             }
         })?;
-        Ok(Self { shared, at })
+        Ok(server)
     }
 
     /// The address for the QR code. What stands behind the `#` never leaves the phone.
@@ -94,8 +97,12 @@ impl Drop for Server {
     fn drop(&mut self) {
         self.shared.stop.store(true, Ordering::SeqCst);
         self.shared.hub.close();
-        // Wakes the thread that waits for the next line, so that the port is free at once.
-        let _ = TcpStream::connect_timeout(&self.at, Duration::from_millis(500));
+        // Wakes the thread that waits for the next line, also when the network is gone. The port has to be
+        // free when this returns: the next server wants the same one.
+        let _ = rustix::net::shutdown(&self.listener, rustix::net::Shutdown::Both);
+        if let Some(thread) = self.listens.take() {
+            let _ = thread.join();
+        }
     }
 }
 
