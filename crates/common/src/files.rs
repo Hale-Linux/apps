@@ -479,6 +479,8 @@ mod tests {
         root.walk(Path::new(""), &Stop::default(), |_| true, |_| seen += 1, |_, _| failed += 1);
         assert!(seen > 600, "{seen}");
         assert_eq!(failed, 1, "what is too deep is told, once");
-        fs::remove_dir_all(dir).unwrap();
+        // The standard library holds a file open for every level, and a person's programs may have 1024 of them.
+        delete(&root.folder, OsStr::new("ddddd"), &Stop::default()).unwrap();
+        fs::remove_dir(dir).unwrap();
     }
 }
