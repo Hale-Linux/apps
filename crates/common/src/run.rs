@@ -65,7 +65,8 @@ pub fn arguments(help: &str) -> Result<Vec<std::ffi::OsString>, ExitCode> {
         return Err(ExitCode::SUCCESS);
     }
     if all.iter().any(|a| a == "--version") {
-        println!("{} {}", help.split([' ', '\n']).next().unwrap_or_default(), env!("CARGO_PKG_VERSION"));
+        let version = option_env!("HALE_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
+        println!("{} {version}", help.split([' ', '\n']).next().unwrap_or_default());
         return Err(ExitCode::SUCCESS);
     }
     Ok(all)

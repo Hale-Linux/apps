@@ -6,6 +6,8 @@ CARGO ?= cargo
 PROGRAMS := hale-send hale-space hale-backup hale-first-steps
 SHARE = $(DESTDIR)$(PREFIX)/share
 UNITS = $(DESTDIR)$(PREFIX)/lib/systemd/user
+# What the programs say with --version: the number in Cargo.toml never changes.
+export HALE_VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo 0.1)
 # Days and times in the tests are those of this zone.
 export TZ := Europe/Istanbul
 
