@@ -252,10 +252,13 @@ dependencies = [
 name = "hale-backup"
 version = "0.1.0"
 dependencies = [
+ "blake3",
  "hale-apps-common",
  "hale-ui",
+ "rustix",
  "serde",
  "serde_json",
+ "zbus",
 ]
 
 [[package]]

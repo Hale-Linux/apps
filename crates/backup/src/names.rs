@@ -19,7 +19,7 @@ fn digit(b: u8) -> Option<u8> {
 /// Writes bytes as text that can be turned back into them.
 fn escape(bytes: &[u8], bad: impl Fn(char) -> bool) -> String {
     let mut out = String::with_capacity(bytes.len());
-    let mut hex = |out: &mut String, all: &[u8]| all.iter().for_each(|b| out.push_str(&format!("%{b:02X}")));
+    let hex = |out: &mut String, all: &[u8]| all.iter().for_each(|b| out.push_str(&format!("%{b:02X}")));
     for part in bytes.utf8_chunks() {
         let text = part.valid();
         for (i, c) in text.char_indices() {
