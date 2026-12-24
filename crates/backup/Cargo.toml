@@ -1,0 +1,24 @@
+[package]
+name = "hale-backup"
+description = "Copies the files of a person to a disk, and brings them back"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+hale-apps-common.workspace = true
+hale-ui.workspace = true
+blake3.workspace = true
+rustix.workspace = true
+serde.workspace = true
+zbus.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+hale-apps-common = { workspace = true, features = ["testing"] }
+zbus = { workspace = true, features = ["service"] }
+
+[lints]
+workspace = true
