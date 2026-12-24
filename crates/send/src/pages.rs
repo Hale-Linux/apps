@@ -27,6 +27,7 @@ pub fn draw(app: &Send, env: &Env) -> Node<Msg> {
                 "Aktarmak için bilgisayar ve telefon aynı ağda olmalı. Telefonun bağlı olduğu Wi-Fi ağına bağlan; bu pencere kendiliğinden devam eder.",
                 "To send files, the computer and the phone have to be in the same network. Connect to the Wi-Fi your phone uses; this window goes on by itself.",
             ))
+            .state(RingState::Waiting, t("Ağı bekliyor", "Waiting for a network"), none())
             .right(again())
             .draw(env),
         (Some(Standing::OpenWifi(n)), _) => sheet("open", t("Bu ağda aktarılmaz.", "Not in this network."))
@@ -34,6 +35,7 @@ pub fn draw(app: &Send, env: &Env) -> Node<Msg> {
                 format!("“{}” parolasız bir ağ, yakındaki herkes içinde. Dosyaların için parolalı bir ağa, en iyisi evindekine bağlan.", n.name),
                 format!("“{}” has no password, so everybody nearby is in it. For your files, connect to a network with a password, best the one at home.", n.name),
             ))
+            .state(RingState::Waiting, t("Ağı bekliyor", "Waiting for a network"), none())
             .right(again())
             .draw(env),
         (Some(Standing::Unknown(n)), _) => trust(n, env),
@@ -82,8 +84,8 @@ fn door(app: &Send, env: &Env) -> Node<Msg> {
             "Your computer keeps connections from outside shut. Send needs a single door; there is only somebody behind it while this window is open.",
         ))
         .parts(note_of(app).into_iter().chain([small(t(
-            "Bir kere onaylaman yeter. İstediğin zaman Hale'nin geçmişinden geri alabilirsin.",
-            "You approve this once. You can undo it at any time in the history of Hale.",
+            "Bir kere onaylaman yeter. İstediğin zaman Hale Merkezi’ndeki geçmişten geri alabilirsin.",
+            "You approve this once. You can undo it at any time in the history of Hale Center.",
         ))]))
         .state(state.0, state.1, Words::default())
         .right(action(t("İzin ver", "Allow it"), Msg::OpenDoor).id("door").enabled(app.asking.is_none()))
@@ -136,7 +138,7 @@ fn compare(name: &str, number: u16, env: &Env) -> Node<Msg> {
     };
     sheet("compare", title)
         .lead(t("Aynıysa bağlanan senin telefonun.", "If it is the same, it is your phone that connects."))
-        .parts([text(same(format!("{number:04}"))).size(96.0).medium().figures().node()])
+        .parts([heading(same(format!("{number:04}"))).size(92.0).figures().node()])
         .state(RingState::Waiting, t("Seni bekliyor", "Waiting for you"), Words::default())
         .right(link(t("Hayır", "No"), Msg::Decide(false)).id("no"))
         .right(action(t("Evet, aynı", "Yes, the same"), Msg::Decide(true)).id("yes"))
@@ -167,7 +169,7 @@ fn history(app: &Send) -> Option<Node<Msg>> {
     }
     let high = 68.0 * app.list.len().min(5) as f32;
     let list = choice("list", app.list.iter().map(line).collect::<Vec<_>>(), None, Msg::Line).height(high).width(FILL);
-    Some(column([group(t("Gelip gidenler", "What went to and fro")), list]).gap(8.0).width(FILL).max_width(820.0))
+    Some(column([group(t("Gelip gidenler", "Sent and received")), list]).gap(8.0).width(FILL).max_width(820.0))
 }
 
 fn inside(app: &Send, name: &str, env: &Env) -> Node<Msg> {
