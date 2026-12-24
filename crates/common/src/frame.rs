@@ -1,9 +1,13 @@
-//! What every page has: a sentence, what there is to know about it, the content, and the horizon.
+//! What every page has: a sentence, what there is to know about it, the content, and the foot with
+//! the buttons. Words, lines and buttons of a page begin and end at the same two edges; only the ground of a
+//! row reaches beyond them.
 
-use hale_ui::{Color, Id, Words, prelude::*, pressable};
+use hale_ui::{Action, Color, Face, Id, Link, REACH, ROUNDED, Words, prelude::*, pressable};
 
 /// Text never gets wider than this: longer lines are hard to read.
 pub const READABLE: f32 = 640.0;
+/// The content never gets wider than this. In a larger window it stands in the middle.
+const WIDEST: f32 = 820.0;
 
 /// The content of a page.
 pub enum Body<M> {
@@ -57,7 +61,7 @@ impl<M: Clone + 'static> Sheet<M> {
 
     /// A way back, above the sentence.
     pub fn back(mut self, words: impl Into<Words>, msg: M) -> Self {
-        self.back = Some(link(words, msg).id("back").size(15.0).icon(Icon::Left).node());
+        self.back = Some(link(words, msg).id("back").size(15.0).icon(Icon::Left).node().shift(-6.0, 0.0));
         self
     }
 
@@ -73,13 +77,14 @@ impl<M: Clone + 'static> Sheet<M> {
         self
     }
 
-    /// What the ring tells; without a word of its own it has the usual one.
+    /// What the ring in the foot tells; without a word of its own it has the usual one. While nothing happens
+    /// there is no ring, and without words nothing at all.
     pub fn state(mut self, state: RingState, word: impl Into<Words>, detail: impl Into<Words>) -> Self {
         (self.state, self.word, self.detail) = (state, word.into(), detail.into());
         self
     }
 
-    /// Links and the main action, at the right end of the horizon.
+    /// Buttons, at the right end of the foot; the main one comes last.
     pub fn right(mut self, node: impl Into<Node<M>>) -> Self {
         self.right.push(node.into());
         self
@@ -87,11 +92,12 @@ impl<M: Clone + 'static> Sheet<M> {
 
     /// Draws it.
     pub fn draw(self, env: &Env) -> Node<M> {
-        let side = (env.width * 0.075).clamp(28.0, 160.0);
-        let (top, high, under) = match env.height {
-            h if h < 400.0 => (12.0, 56.0, 12.0),
-            h if h < 640.0 => (24.0, 58.0, 22.0),
-            _ => (40.0, 66.0, 32.0),
+        let side = (env.width * 0.075).clamp(28.0, 160.0).max((env.width - WIDEST) / 2.0);
+        // Above the content, between it and the foot, and below the foot.
+        let (top, gap, under) = match env.height {
+            h if h < 400.0 => (12.0, 10.0, 12.0),
+            h if h < 640.0 => (28.0, 16.0, 24.0),
+            _ => (40.0, 20.0, 32.0),
         };
         let mut head = Vec::new();
         head.extend(self.back);
@@ -110,16 +116,57 @@ impl<M: Clone + 'static> Sheet<M> {
                 column([head, body]).gap(18.0).fill().pad_each(side, top, side, 14.0)
             }
         };
-        let mut line = horizon(self.state).detail(self.detail);
-        if !self.word.is_empty() {
-            line = line.word(self.word);
+        let mut parts = vec![upper];
+        if let Some(foot) = foot(self.state, self.word, self.detail, self.right) {
+            parts.push(foot.width(FILL).pad_each(side, gap, side, under));
         }
-        for node in self.right {
-            line = line.right(node);
-        }
-        let lower = stack([line.node().width(FILL).height(high)]).width(FILL).pad_each(side, 0.0, side, under);
-        column([upper, lower]).fill().back(Ink::Panel)
+        column(parts).fill().back(Ink::Panel)
     }
+}
+
+/// What is going on at the left, the buttons at the right. Nothing when there is neither.
+fn foot<M: Clone + 'static>(state: RingState, word: Words, detail: Words, right: Vec<Node<M>>) -> Option<Node<M>> {
+    let quiet = state == RingState::Idle;
+    if quiet && word.is_empty() && detail.is_empty() && right.is_empty() {
+        return None;
+    }
+    let mut left = Vec::new();
+    if !quiet {
+        left.push(ring(state).size(26.0).stroke(2.5).into());
+    }
+    let word = if word.is_empty() && !quiet { state_word(state) } else { word };
+    let words = match (word.is_empty(), detail.is_empty()) {
+        (true, true) => None,
+        (false, true) => Some(text(word).medium()),
+        (true, false) => Some(text(detail).medium()),
+        (false, false) => {
+            Some(text(word).medium().span("  ", None, None).span(detail, Some(Face::Text), Some(Ink::Text2)))
+        }
+    };
+    left.extend(words.map(|w| w.lines(1).into()));
+    let left = row(left).gap(12.0).items(Align::Center).width(FILL);
+    let right = row(right).gap(12.0).items(Align::Center);
+    Some(stack([row([left, right]).gap(20.0).items(Align::Center).width(FILL).at(Align::Start, Align::Center)]))
+}
+
+/// A button in the foot or below something. With a size below 16 it is a small one.
+pub fn button<M: Clone + 'static>(words: impl Into<Words>, msg: M) -> Link<M> {
+    link(words, msg).framed()
+}
+
+/// The main button of a page.
+pub fn main_button<M: Clone + 'static>(words: impl Into<Words>, msg: M) -> Action<M> {
+    action(words, msg).whole()
+}
+
+/// A message. Its bar stands outside, so that its words begin where all the others do.
+pub fn news<M: Clone + 'static>(tone: Tone, title: impl Into<Words>, detail: impl Into<Words>) -> Node<M> {
+    stack([note(tone, title, detail)]).width(FILL).pad_each(-18.0, 0.0, 0.0, 0.0).max_width(READABLE)
+}
+
+/// Lets the grounds of rows reach out to both sides of the words above and below them.
+pub fn reaching<M: Clone + 'static>(node: impl Into<Node<M>>) -> Node<M> {
+    stack([node.into().width(FILL)]).width(FILL).pad_each(-REACH, 0.0, -REACH, 0.0)
 }
 
 /// The one sentence a page begins with.
@@ -175,12 +222,19 @@ pub fn way<M: Clone + 'static>(
             (_, true) => Ink::Hairline,
             _ => Ink::Raw(Color::CLEAR),
         };
-        column([row(all).gap(16.0).width(FILL).pad_xy(14.0, 13.0).back(back), rule()]).width(FILL)
+        row(all).gap(16.0).width(FILL).pad_xy(REACH, 13.0).back(back).radius(ROUNDED)
     })
     .width(FILL)
 }
 
-/// Rows one below the other.
+/// Rows one below the other, with a line between two of them.
 pub fn rows<M: Clone + 'static>(all: impl IntoIterator<Item = Node<M>>) -> Node<M> {
-    column(all).width(FILL).max_width(820.0)
+    let mut lines = Vec::new();
+    for one in all {
+        if !lines.is_empty() {
+            lines.push(rule());
+        }
+        lines.push(reaching(one));
+    }
+    column(lines).width(FILL)
 }

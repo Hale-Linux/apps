@@ -7,7 +7,7 @@ use crate::{
 };
 use hale_apps_common::{
     count,
-    frame::{self, rows, sheet, way},
+    frame::{self, button, main_button, reaching, rows, sheet, way},
     shown, time,
 };
 use hale_ui::{Words, item, lang::bytes, prelude::*};
@@ -53,9 +53,8 @@ pub(crate) fn activity(app: &Backup) -> (RingState, Words, Words) {
 /// What came of the last thing, with a link when it leads somewhere.
 pub(crate) fn news(app: &Backup, link_to: Option<Node<Msg>>) -> Option<Node<Msg>> {
     let n = app.news.as_ref()?;
-    let link_to = link_to.map(|l| l.pad_each(18.0, 0.0, 0.0, 0.0));
-    let all = std::iter::once(note(n.tone, &n.title, &n.detail)).chain(link_to);
-    Some(column(all).gap(6.0).width(FILL).max_width(frame::READABLE))
+    let all = std::iter::once(frame::news(n.tone, &n.title, &n.detail)).chain(link_to);
+    Some(column(all).gap(12.0).width(FILL).max_width(frame::READABLE))
 }
 
 fn part(app: &Backup) -> Option<Node<Msg>> {
@@ -63,7 +62,7 @@ fn part(app: &Backup) -> Option<Node<Msg>> {
         Doing::Backing(Progress::Copying(a, b)) | Doing::Restoring(a, b) | Doing::Checking(a, b) if b > 0 => (a, b),
         _ => return None,
     };
-    Some(progress(done as f32 / all as f32).bytes(done, all).node().width(FILL).max_width(820.0))
+    Some(progress(done as f32 / all as f32).bytes(done, all).node().width(FILL))
 }
 
 fn home(app: &Backup, env: &Env) -> Node<Msg> {
@@ -90,7 +89,7 @@ fn home(app: &Backup, env: &Env) -> Node<Msg> {
     };
     let mut parts: Vec<Node<Msg>> = Vec::new();
     let more = (!app.skipped.is_empty() && app.doing.is_none()).then(|| {
-        link(t("Neler dışarıda kaldı?", "What was left out?"), Msg::Go(Page::Skipped)).id("skipped").size(15.0).node()
+        button(t("Neler dışarıda kaldı?", "What was left out?"), Msg::Go(Page::Skipped)).id("skipped").size(15.0).node()
     });
     parts.extend(news(app, more));
     parts.extend(part(app));
@@ -101,7 +100,7 @@ fn home(app: &Backup, env: &Env) -> Node<Msg> {
             let items: Vec<_> =
                 all.iter().map(|d| item(d.name.clone()).detail(cover(d)).right(bytes(d.size))).collect();
             let high = 68.0 * items.len().min(4) as f32;
-            parts.push(choice("disks", items, picked, Msg::Pick).height(high).max_width(820.0));
+            parts.push(reaching(choice("disks", items, picked, Msg::Pick).flush().node().height(high)));
         }
         let mut ways = Vec::new();
         if disk.is_some_and(|d| d.cover != Cover::Blank) {
@@ -132,7 +131,7 @@ fn home(app: &Backup, env: &Env) -> Node<Msg> {
     let mut page = sheet("home", title).lead(lead).parts(parts).state(state, word, detail);
     page = match (disk, app.doing) {
         (_, Some(Doing::Moment)) => page,
-        (_, Some(_)) => page.right(link(t("Durdur", "Stop"), Msg::Stop).id("stop")),
+        (_, Some(_)) => page.right(button(t("Durdur", "Stop"), Msg::Stop).id("stop")),
         (None, None) => page,
         (Some(d), None) => {
             let words = match d.cover {
@@ -140,10 +139,12 @@ fn home(app: &Backup, env: &Env) -> Node<Msg> {
                 _ => t("Şimdi yedekle", "Back up now"),
             };
             if d.mount.is_some() {
-                page = page.right(link(t("Diski çıkar", "Eject"), Msg::Eject).id("eject"));
+                page = page.right(button(t("Diski çıkar", "Eject"), Msg::Eject).id("eject"));
             }
             page.right(
-                action(words, Msg::Start).id("start").enabled(d.cover == Cover::Locked || crate::work::is_ready(d)),
+                main_button(words, Msg::Start)
+                    .id("start")
+                    .enabled(d.cover == Cover::Locked || crate::work::is_ready(d)),
             )
         }
     };
@@ -191,7 +192,7 @@ fn unlock(app: &Backup, env: &Env) -> Node<Msg> {
         .parts(news(app, None).into_iter().chain([field]))
         .state(state, word, detail)
         .right(
-            action(t("Kilidini aç", "Unlock"), Msg::Unlock)
+            main_button(t("Kilidini aç", "Unlock"), Msg::Unlock)
                 .id("unlock")
                 .enabled(!app.password.0.is_empty() && app.doing.is_none()),
         )
@@ -202,7 +203,7 @@ fn prepare(app: &Backup, env: &Env) -> Node<Msg> {
     let (mut state, mut word, mut detail) = activity(app);
     let Some(disk) = app.disk() else { return home(app, env) };
     let size = bytes(disk.size);
-    let warning = note(
+    let warning = frame::news(
         Tone::Bad,
         t(
             format!("“{}” diskindeki ({}) her şey silinir.", disk.name, size.tr),
@@ -242,7 +243,7 @@ fn prepare(app: &Backup, env: &Env) -> Node<Msg> {
         .back(t("Seçenekler", "Options"), Msg::Go(Page::Settings))
         .parts(news(app, None).into_iter().chain([warning, fields, forgotten]))
         .state(state, word, detail)
-        .right(action(words, Msg::Prepare).id("prepare").hold(HOLD).enabled(ready))
+        .right(main_button(words, Msg::Prepare).id("prepare").hold(HOLD).enabled(ready))
         .draw(env)
 }
 
@@ -285,8 +286,7 @@ fn settings(app: &Backup, env: &Env) -> Node<Msg> {
             ));
         }
     }
-    let toggles =
-        column([taken.node().width(FILL), remind.node().width(FILL)]).gap(26.0).width(FILL).max_width(frame::READABLE);
+    let toggles = rows([taken.flush().node(), remind.flush().node()]);
     let (state, word, detail) = activity(app);
     sheet("settings", t("Seçenekler", "Options"))
         .back(t("Yedek", "Backup"), Msg::Go(Page::Home))
@@ -308,7 +308,9 @@ fn skipped(app: &Backup, env: &Env) -> Node<Msg> {
             "Everything else is. The next backup tries these again.",
         ))
         .back(t("Yedek", "Backup"), Msg::Go(Page::Home))
-        .fills(choice("list", items, None, |_| Msg::Go(Page::Skipped)).height(FILL).max_width(820.0))
+        .fills(
+            reaching(choice("list", items, None, |_| Msg::Go(Page::Skipped)).flush().node().height(FILL)).height(FILL),
+        )
         .state(RingState::Idle, Words::default(), Words::default())
         .draw(env)
 }

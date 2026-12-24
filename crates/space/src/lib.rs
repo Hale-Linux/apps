@@ -8,7 +8,7 @@ pub mod copies;
 mod pages;
 mod parts;
 pub mod scan;
-mod start;
+pub mod start;
 pub mod trash;
 pub mod work;
 

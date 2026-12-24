@@ -7,10 +7,11 @@ use hale_apps_common::{
 };
 use hale_first_steps::{
     app::{Doing, Msg, Page, Steps},
+    start::SIZE,
     table::Shelves,
     work::{Ask, Backend, Computer, Look, Tell, Told, first_time},
 };
-use hale_ui::{Lang, t};
+use hale_ui::{Lang, Mood, t};
 use std::{
     cell::RefCell,
     fs,
@@ -241,6 +242,19 @@ fn every_program_leads_somewhere() {
         for id in own.into_iter().chain(apps).chain(web) {
             let there = play.stage.reach().iter().any(|r| r.id == (&*id).into());
             assert!(there, "{}: {id} cannot be pressed", u.id);
+        }
+    }
+}
+
+/// The window opens as high as its first pages need: nothing has to be scrolled.
+#[test]
+fn the_first_pages_fit_into_the_window() {
+    for (lang, mood) in [(Lang::Tr, Mood::Night), (Lang::En, Mood::Day)] {
+        let mut play = Play::new(Steps::new(Box::new(Fake::default())), SIZE, 1.0, lang, mood);
+        play.fits(&format!("steps-own-home-{lang:?}"));
+        for page in [Page::Looks, Page::Memo] {
+            play.tell(Msg::Go(page));
+            play.fits(&format!("steps-own-{page:?}-{lang:?}"));
         }
     }
 }

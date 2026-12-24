@@ -9,6 +9,9 @@ use hale_apps_common::{bus::Buses, run};
 use hale_ui::{Lang, t};
 use std::process::ExitCode;
 
+/// The window as it opens: as high as its first pages need.
+pub const SIZE: (u32, u32) = (940, 580);
+
 const HELP: &str = "\
 hale-backup
 Yedek / Backup: copies your files to a disk, and brings them back.
@@ -33,6 +36,6 @@ pub fn main() -> ExitCode {
         Some(a) => return run::unknown(a, HELP),
         None => {}
     }
-    let window = run::Window { title: t("Yedek", "Backup"), id: ID, size: (940, 700) };
+    let window = run::Window { title: t("Yedek", "Backup"), id: ID, size: SIZE };
     run::show(Backup::new(Box::new(Computer::new(places, buses))), Msg::Looks, window)
 }

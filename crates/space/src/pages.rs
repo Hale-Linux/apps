@@ -8,7 +8,7 @@ use crate::{
 };
 use hale_apps_common::{
     count,
-    frame::{self, group, rows, sheet, way},
+    frame::{self, button, group, main_button, reaching, rows, sheet, way},
     number, shown, time,
 };
 use hale_ui::{Item, Words, item, lang::bytes, lang::percent, prelude::*};
@@ -53,12 +53,12 @@ fn activity(app: &Space) -> Activity {
 
 fn news(app: &Space) -> Option<Node<Msg>> {
     let n = app.news.as_ref()?;
-    let mut all = vec![note(n.tone, &n.title, &n.detail)];
+    let mut all = vec![frame::news(n.tone, &n.title, &n.detail)];
     if !app.last.is_empty() && app.doing.is_none() {
-        let back = link(t("Geri getir", "Bring back"), Msg::Undo).id("undo").size(15.0).node();
-        all.push(back.pad_each(18.0, 0.0, 0.0, 0.0));
+        let back = button(t("Geri getir", "Bring back"), Msg::Undo).id("undo").size(15.0).node();
+        all.push(back);
     }
-    Some(column(all).gap(6.0).width(FILL).max_width(frame::READABLE))
+    Some(column(all).gap(12.0).width(FILL).max_width(frame::READABLE))
 }
 
 fn looking(app: &Space, env: &Env) -> Node<Msg> {
@@ -67,7 +67,7 @@ fn looking(app: &Space, env: &Env) -> Node<Msg> {
         return sheet("failed", t("Dosyalarına bakılamadı.", "Your files could not be looked at."))
             .lead(t("Hiçbir şey değişmedi. Biraz sonra yeniden dene.", "Nothing was changed. Try again in a moment."))
             .state(RingState::Failed, Words::default(), Words::default())
-            .right(action(t("Yeniden bak", "Look again"), Msg::Look).id("again"))
+            .right(main_button(t("Yeniden bak", "Look again"), Msg::Look).id("again"))
             .draw(env);
     }
     sheet("looking", t("Diskte ne var, bakılıyor.", "Looking at what is on the disk."))
@@ -129,7 +129,7 @@ fn home(app: &Space, r: &Report, env: &Env) -> Node<Msg> {
         .lead(lead)
         .parts(parts)
         .state(state, word, detail)
-        .right(link(t("Yeniden bak", "Look again"), Msg::Look).id("look").enabled(app.doing.is_none()))
+        .right(button(t("Yeniden bak", "Look again"), Msg::Look).id("look").enabled(app.doing.is_none()))
         .draw(env)
 }
 
@@ -231,7 +231,7 @@ fn bar(r: &Report, env: &Env) -> Node<Msg> {
     });
     let mut all = vec![line];
     all.extend(names);
-    column(all).gap(14.0).width(FILL).max_width(820.0)
+    column(all).gap(14.0).width(FILL)
 }
 
 fn paint(node: Node<Msg>, ink: Option<Ink>) -> Node<Msg> {
@@ -357,10 +357,10 @@ fn list(app: &Space, env: &Env) -> Node<Msg> {
         let words = if every { t("Hiçbirini seçme", "Choose none") } else { t("Hepsini seç", "Choose all") };
         let head = row([
             group(count(all.len(), "öğe", "item", "items")).width(FILL),
-            link(words, Msg::All).id("all").size(15.0).enabled(app.doing.is_none()).node(),
+            button(words, Msg::All).id("all").size(15.0).enabled(app.doing.is_none()).node(),
         ]);
-        parts.push(head.width(FILL).max_width(820.0));
-        parts.push(choices("list", all, picked, Msg::Toggle).height(FILL).max_width(820.0));
+        parts.push(head.width(FILL));
+        parts.push(reaching(choices("list", all, picked, Msg::Toggle).flush().node().height(FILL)).height(FILL));
     }
     let detail = if app.doing.is_none() && n > 0 {
         let (n, size) = (number(n), bytes(app.gain()));
@@ -371,14 +371,14 @@ fn list(app: &Space, env: &Env) -> Node<Msg> {
     let mut page = sheet("list page", title)
         .lead(lead)
         .back(t("Disk", "Disk"), Msg::Go(Page::Home))
-        .fills(column(parts).gap(12.0).fill())
+        .fills(column(parts).gap(16.0).fill())
         .state(state, word, detail);
     if !empty {
         let on = n > 0 && app.doing.is_none();
         if env.width >= 760.0 {
-            page = page.right(link(t("Göster", "Show"), Msg::Show).id("show").enabled(on));
+            page = page.right(button(t("Göster", "Show"), Msg::Show).id("show").enabled(on));
         }
-        page = page.right(action(t("Çöp kutusuna taşı", "Move to trash"), Msg::Throw).id("throw").enabled(on));
+        page = page.right(main_button(t("Çöp kutusuna taşı", "Move to trash"), Msg::Throw).id("throw").enabled(on));
     }
     page.draw(env)
 }
@@ -424,7 +424,7 @@ fn trash(app: &Space, r: &Report, env: &Env) -> Node<Msg> {
         } else {
             t("Boşaltmak için basılı tut", "Hold to empty")
         };
-        page = page.right(action(words, Msg::Empty).id("empty").hold(HOLD).enabled(app.doing.is_none()));
+        page = page.right(main_button(words, Msg::Empty).id("empty").hold(HOLD).enabled(app.doing.is_none()));
         if held > 0.0 {
             page = page.state(RingState::Closing(held), t("Boşaltılacak", "About to empty"), Words::default());
         }

@@ -1,7 +1,10 @@
 //! For the tests of the programs: a window on a made-up screen, and a bus nobody else is on.
 
 use crate::{follow::Following, looks::Looks};
-use hale_ui::{App, Lang, Mood, Options, headless::Stage};
+use hale_ui::{
+    App, Lang, Mood, Options,
+    headless::{Reached, Stage},
+};
 use std::{
     fs,
     io::{BufRead, BufReader},
@@ -151,6 +154,14 @@ impl<A: App> Play<A> {
         if let Ok(dir) = std::env::var("HALE_APPS_OUT") {
             self.stage.save(format!("{dir}/{name}.png")).unwrap();
         }
+    }
+
+    /// Everything on the page can be seen without scrolling.
+    #[track_caller]
+    pub fn fits(&self, name: &str) {
+        self.keep(name);
+        let scrolls = self.stage.reach().iter().any(|r| r.kind == Reached::Scroll);
+        assert!(!scrolls, "{name} is higher than the window");
     }
 
     /// Whether a text is on the page, with ordinary spaces instead of those that hold a number and its

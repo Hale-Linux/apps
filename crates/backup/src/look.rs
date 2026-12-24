@@ -7,8 +7,8 @@ use crate::{
     work::To,
 };
 use hale_apps_common::{
-    count, frame,
-    frame::{rows, sheet, way},
+    count,
+    frame::{self, button, main_button, reaching, rows, sheet, way},
     time,
 };
 use hale_ui::{Item, Words, item, lang::bytes, prelude::*};
@@ -50,7 +50,7 @@ fn which(app: &Backup, env: &Env) -> Node<Msg> {
 /// The link to the files that came back.
 fn show(app: &Backup) -> Option<Node<Msg>> {
     let on = app.went.is_some() && app.doing.is_none();
-    on.then(|| link(t("Göster", "Show"), Msg::Show).id("show").size(15.0).node())
+    on.then(|| button(t("Göster", "Show"), Msg::Show).id("show").size(15.0).node())
 }
 
 fn above(path: &Path) -> Words {
@@ -96,7 +96,7 @@ fn folder(app: &Backup, path: &Path, env: &Env) -> Node<Msg> {
     if left > 0 {
         let n = hale_apps_common::number(left);
         parts.push(
-            link(t(format!("Kalan {} tanesini de göster", n.tr), format!("Show the other {}", n.en)), Msg::More)
+            button(t(format!("Kalan {} tanesini de göster", n.tr), format!("Show the other {}", n.en)), Msg::More)
                 .id("more")
                 .node(),
         );
@@ -112,11 +112,11 @@ fn folder(app: &Backup, path: &Path, env: &Env) -> Node<Msg> {
 
 fn ways_back(app: &Backup, page: frame::Sheet<Msg>, words: Words, any: bool, env: &Env) -> frame::Sheet<Msg> {
     if app.doing.is_some() {
-        return page.right(link(t("Durdur", "Stop"), Msg::Stop).id("stop"));
+        return page.right(button(t("Durdur", "Stop"), Msg::Stop).id("stop"));
     }
-    let elsewhere = link(t("Başka yere", "Somewhere else"), Msg::Restore(To::Chosen)).id("elsewhere").enabled(any);
+    let elsewhere = button(t("Başka yere", "Somewhere else"), Msg::Restore(To::Chosen)).id("elsewhere").enabled(any);
     let page = if env.width >= 760.0 { page.right(elsewhere) } else { page };
-    page.right(action(words, Msg::Restore(To::Home)).id("restore").enabled(any))
+    page.right(main_button(words, Msg::Restore(To::Home)).id("restore").enabled(any))
 }
 
 fn file(app: &Backup, path: &Path, env: &Env) -> Node<Msg> {
@@ -137,7 +137,8 @@ fn file(app: &Backup, path: &Path, env: &Env) -> Node<Msg> {
         })
         .collect();
     let (state, word, detail) = activity(app);
-    let list = choice("list", items, Some(app.version), Msg::Version).height(FILL).max_width(820.0);
+    let list =
+        reaching(choice("list", items, Some(app.version), Msg::Version).flush().node().height(FILL)).height(FILL);
     let parts = news(app, show(app)).into_iter().chain([list]);
     let lead = t("Bilgisayardaki dosyanın üzerine yazılmaz.", "The file on the computer is not replaced.");
     let lead = joined(place(path), lead);

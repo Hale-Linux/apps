@@ -5,7 +5,7 @@ use crate::{
     table::{Kind, Used},
     work::Look,
 };
-use hale_apps_common::frame::{self, group, rows, sheet, small, way};
+use hale_apps_common::frame::{self, button, group, main_button, rows, sheet, small, way};
 use hale_ui::{Icon, Words, prelude::*};
 
 /// Draws the open page.
@@ -32,7 +32,7 @@ fn activity(app: &Steps) -> (RingState, Words) {
 
 fn trouble(app: &Steps) -> Option<Node<Msg>> {
     let why = app.trouble.as_ref()?;
-    Some(note(Tone::Bad, why, Words::default()).max_width(frame::READABLE))
+    Some(frame::news(Tone::Bad, why, Words::default()))
 }
 
 fn home(app: &Steps, env: &Env) -> Node<Msg> {
@@ -78,7 +78,7 @@ fn home(app: &Steps, env: &Env) -> Node<Msg> {
         ))
         .parts(trouble(app).into_iter().chain([ways]))
         .state(state, word, Words::default())
-        .right(link(t("Kapat", "Close"), Msg::Close).id("close"))
+        .right(button(t("Kapat", "Close"), Msg::Close).id("close"))
         .draw(env)
 }
 
@@ -102,8 +102,7 @@ fn programs(app: &Steps, env: &Env) -> Node<Msg> {
         .limit(60)
         .on_submit(Msg::First)
         .node()
-        .width(FILL)
-        .max_width(820.0);
+        .width(FILL);
     let mut parts = vec![search];
     if found.is_empty() {
         parts.push(frame::lead(t(
@@ -169,7 +168,7 @@ fn program(app: &Steps, u: &Used, env: &Env) -> Node<Msg> {
             Some(Doing::Working) => (t("Kuruluyor", "Installing"), None),
             Some(Doing::Failed(why)) => {
                 let title = t(format!("{} kurulamadı.", offer.name), format!("{} was not installed.", offer.name));
-                failed.push(note(Tone::Bad, title, why).max_width(frame::READABLE));
+                failed.push(frame::news(Tone::Bad, title, why));
                 (t("Yeniden dene", "Try again"), Some(Msg::Install(id.clone())))
             }
             None => (t("Kur", "Install"), Some(Msg::Install(id.clone()))),
@@ -254,8 +253,7 @@ fn memo(app: &Steps, env: &Env) -> Node<Msg> {
         ),
     ])
     .gap(14.0)
-    .width(FILL)
-    .max_width(820.0);
+    .width(FILL);
     let hint = small(t(
         "Super, klavyede Windows ya da Command işaretli tuştur.",
         "Super is the key with the Windows or Command sign.",
@@ -287,6 +285,6 @@ fn memo(app: &Steps, env: &Env) -> Node<Msg> {
         .lead(detail)
         .back(t("İlk Adımlar", "First Steps"), Msg::Back)
         .parts(trouble(app).into_iter().chain([keys, hint, say]))
-        .right(action(word, Msg::Memo).id("open memo").icon(Icon::Right))
+        .right(main_button(word, Msg::Memo).id("open memo").icon(Icon::Right))
         .draw(env)
 }

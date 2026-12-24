@@ -10,11 +10,12 @@ use hale_backup::{
     disks::{Cover, Disk},
     restore::{self, From},
     run::{End, Outcome, Progress, Why},
+    start::SIZE,
     state::{Last, State},
     store::{About, Entries, Entry, Kept},
     work::{Ask, Backend, Tell, To, Told},
 };
-use hale_ui::{Code, Lang, Secret};
+use hale_ui::{Code, Lang, Mood, Secret};
 use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::Arc};
 
 const NOW: i64 = 1_790_000_000_000;
@@ -355,6 +356,19 @@ fn the_rest_of_a_long_folder_is_one_press_away() {
     play.press("more");
     play.hides("tanesini de göster");
     assert!(play.stage.reach().iter().any(|r| r.id == "line 229".into()));
+}
+
+/// The window opens as high as its first pages need: nothing has to be scrolled.
+#[test]
+fn the_first_pages_fit_into_the_window() {
+    for (lang, mood) in [(Lang::Tr, Mood::Night), (Lang::En, Mood::Day)] {
+        let mut play = Play::new(Backup::new(Box::new(Fake::default())), SIZE, 1.0, lang, mood);
+        play.fits(&format!("backup-own-begin-{lang:?}"));
+        fill(&mut play, state(), vec![disk("Seagate", Cover::Open), disk("FOTO", Cover::Locked)]);
+        play.fits(&format!("backup-own-disks-{lang:?}"));
+        play.tell(Msg::Start);
+        play.fits(&format!("backup-own-working-{lang:?}"));
+    }
 }
 
 #[test]

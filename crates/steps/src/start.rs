@@ -10,6 +10,9 @@ use hale_apps_common::{bus::Buses, run};
 use hale_ui::t;
 use std::process::ExitCode;
 
+/// The window as it opens: as high as its first pages need.
+pub const SIZE: (u32, u32) = (940, 560);
+
 const HELP: &str = "\
 hale-first-steps
 İlk Adımlar / First Steps: what you used before, and what does it here.
@@ -32,6 +35,6 @@ pub fn main() -> ExitCode {
         Some(a) => return run::unknown(a, HELP),
         None => {}
     }
-    let window = run::Window { title: t("İlk Adımlar", "First Steps"), id: ID, size: (940, 700) };
+    let window = run::Window { title: t("İlk Adımlar", "First Steps"), id: ID, size: SIZE };
     run::show(Steps::new(Box::new(Computer::new(Shelves::here(), Buses::default()))), Msg::Looks, window)
 }

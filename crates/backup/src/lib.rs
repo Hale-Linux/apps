@@ -13,7 +13,7 @@ pub mod pages;
 pub mod restore;
 pub mod run;
 mod say;
-mod start;
+pub mod start;
 pub mod state;
 pub mod store;
 pub mod work;

@@ -9,6 +9,9 @@ use hale_apps_common::{bus::Buses, run};
 use hale_ui::t;
 use std::{path::PathBuf, process::ExitCode};
 
+/// The window as it opens: as high as its first pages need.
+pub const SIZE: (u32, u32) = (940, 620);
+
 const HELP: &str = "\
 hale-send [FILE...]
 Aktar / Send: photos, files and text between a phone and this computer.
@@ -25,6 +28,6 @@ pub fn main() -> ExitCode {
         return run::unknown(bad.as_os_str(), HELP);
     }
     let window = Window(Computer::new(Places::here(), Buses::default()));
-    let shape = run::Window { title: t("Aktar", "Send"), id: ID, size: (940, 740) };
+    let shape = run::Window { title: t("Aktar", "Send"), id: ID, size: SIZE };
     run::show(Send::new(Box::new(window), files), Msg::Looks, shape)
 }

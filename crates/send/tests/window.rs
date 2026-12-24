@@ -9,9 +9,10 @@ use hale_send::{
     hub::{Event, Fail},
     net::Network,
     server::Address,
+    start::SIZE,
     work::{Ask, Backend, Door, Standing, Tell, Told},
 };
-use hale_ui::{Lang, t};
+use hale_ui::{Lang, Mood, t};
 use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 #[derive(Clone, Default)]
@@ -222,6 +223,21 @@ fn everything_on_every_page_can_be_pressed() {
         ("choose", "Choose"),
     ];
     page("inside", &inside, &table);
+}
+
+/// The window opens as high as its first pages need: nothing has to be scrolled.
+#[test]
+fn the_first_pages_fit_into_the_window() {
+    for (lang, mood) in [(Lang::Tr, Mood::Night), (Lang::En, Mood::Day)] {
+        let mut play = Play::new(Send::new(Box::new(Fake::default()), vec![]), SIZE, 1.0, lang, mood);
+        let all = [Standing::NoNetwork, Standing::Unknown(network()), serving(Door::Shut), serving(Door::Open)];
+        for (i, s) in all.into_iter().enumerate() {
+            play.tell(told(Told::Standing(s)));
+            play.fits(&format!("send-own-{i}-{lang:?}"));
+        }
+        play.tell(knock());
+        play.fits(&format!("send-own-compare-{lang:?}"));
+    }
 }
 
 #[test]

@@ -2,7 +2,7 @@
 
 pub mod app;
 mod pages;
-mod start;
+pub mod start;
 pub mod table;
 pub mod work;
 

@@ -8,7 +8,7 @@ use crate::{
 };
 use hale_apps_common::{
     count,
-    frame::{self, group, rows, sheet, small, way},
+    frame::{self, button, group, main_button, rows, sheet, small, way},
     portal::is_web,
     shown,
 };
@@ -17,7 +17,7 @@ use hale_ui::{Words, lang::bytes, prelude::*};
 /// Draws what there is to see.
 pub fn draw(app: &Send, env: &Env) -> Node<Msg> {
     let none = Words::default;
-    let again = || link(t("Yeniden bak", "Look again"), Msg::Again).id("again");
+    let again = || button(t("Yeniden bak", "Look again"), Msg::Again).id("again");
     match (&app.standing, &app.guest) {
         (None, _) => sheet("begin", t("Ağa bakılıyor.", "Looking at the network."))
             .state(RingState::Working, t("Bir an", "One moment"), none())
@@ -42,8 +42,8 @@ pub fn draw(app: &Send, env: &Env) -> Node<Msg> {
         (Some(Standing::Failed(why)), _) => sheet("failed", t("Aktar başlayamadı.", "Send could not start."))
             .lead(why)
             .state(RingState::Failed, none(), none())
-            .right(link(t("Klasör seç", "Choose a folder"), Msg::Folder).id("folder"))
-            .right(action(t("Yeniden dene", "Try again"), Msg::Again).id("again"))
+            .right(button(t("Klasör seç", "Choose a folder"), Msg::Folder).id("folder"))
+            .right(main_button(t("Yeniden dene", "Try again"), Msg::Again).id("again"))
             .draw(env),
         (Some(Standing::Serving(_, _, Door::Shut)), Guest::None) => door(app, env),
         (Some(Standing::Serving(n, _, d)), Guest::None) => code(app, n, *d, env),
@@ -62,13 +62,13 @@ fn trust(n: &Network, env: &Env) -> Node<Msg> {
             "Kafe, otel, okul gibi yerlerde devam etme. Aktardıkların kilitlenir ve ağı dinleyen biri okuyamaz; ama ağı yöneten kötü niyetli biri araya girip telefonuna başka bir sayfa gösterebilir.",
             "Not in a café, a hotel or a school. What you send is locked, and somebody who listens cannot read it; but somebody who runs the network with bad intent could step in between and show your phone another page.",
         ))])
-        .right(action(t("Evet, benim ağım", "Yes, it is mine"), Msg::Trust).id("trust"))
+        .right(main_button(t("Evet, benim ağım", "Yes, it is mine"), Msg::Trust).id("trust"))
         .draw(env)
 }
 
 fn note_of(app: &Send) -> Option<Node<Msg>> {
     let (tone, words) = app.news.as_ref()?;
-    Some(note(*tone, words, Words::default()).max_width(frame::READABLE))
+    Some(frame::news(*tone, words, Words::default()))
 }
 
 fn door(app: &Send, env: &Env) -> Node<Msg> {
@@ -88,7 +88,7 @@ fn door(app: &Send, env: &Env) -> Node<Msg> {
             "You approve this once. You can undo it at any time in the history of Hale Center.",
         ))]))
         .state(state.0, state.1, Words::default())
-        .right(action(t("İzin ver", "Allow it"), Msg::OpenDoor).id("door").enabled(app.asking.is_none()))
+        .right(main_button(t("İzin ver", "Allow it"), Msg::OpenDoor).id("door").enabled(app.asking.is_none()))
         .draw(env)
 }
 
@@ -135,11 +135,11 @@ fn code(app: &Send, n: &Network, door: Door, env: &Env) -> Node<Msg> {
         .parts(parts)
         .state(RingState::Waiting, t("Telefonunu bekliyor", "Waiting for your phone"), Words::default());
     let page = if env.width >= 760.0 {
-        page.right(link(t("Bağlantıyı kopyala", "Copy the link"), Msg::CopyAddress).id("copy address"))
+        page.right(button(t("Bağlantıyı kopyala", "Copy the link"), Msg::CopyAddress).id("copy address"))
     } else {
         page
     };
-    page.right(link(t("Yeni kod", "New code"), Msg::Again).id("again")).draw(env)
+    page.right(button(t("Yeni kod", "New code"), Msg::Again).id("again")).draw(env)
 }
 
 fn compare(name: &str, number: u16, env: &Env) -> Node<Msg> {
@@ -152,8 +152,8 @@ fn compare(name: &str, number: u16, env: &Env) -> Node<Msg> {
         .lead(t("Aynıysa bağlanan senin telefonun.", "If it is the same, it is your phone that connects."))
         .parts([heading(same(format!("{number:04}"))).size(92.0).figures().node()])
         .state(RingState::Waiting, t("Seni bekliyor", "Waiting for you"), Words::default())
-        .right(link(t("Hayır", "No"), Msg::Decide(false)).id("no"))
-        .right(action(t("Evet, aynı", "Yes, the same"), Msg::Decide(true)).id("yes"))
+        .right(button(t("Hayır", "No"), Msg::Decide(false)).id("no"))
+        .right(main_button(t("Evet, aynı", "Yes, the same"), Msg::Decide(true)).id("yes"))
         .draw(env)
 }
 
@@ -205,14 +205,16 @@ fn inside(app: &Send, name: &str, env: &Env) -> Node<Msg> {
     let mut parts: Vec<Node<Msg>> = note_of(app).into_iter().collect();
     if let Some(text_) = &app.text {
         let short: String = text_.chars().take(600).collect();
-        let mut links = vec![link(t("Kopyala", "Copy"), Msg::CopyText).id("copy text").size(15.0).node()];
+        let mut links = vec![button(t("Kopyala", "Copy"), Msg::CopyText).id("copy text").size(15.0).node()];
         if is_web(text_.trim()) {
-            links
-                .insert(0, link(t("Tarayıcıda aç", "Open in the browser"), Msg::Browse).id("browse").size(15.0).node());
+            links.insert(
+                0,
+                button(t("Tarayıcıda aç", "Open in the browser"), Msg::Browse).id("browse").size(15.0).node(),
+            );
         }
         let shown = text(same(short)).lines(6).max_width(frame::READABLE);
         parts.push(
-            column([group(t("Telefondan gelen yazı", "Text from the phone")), shown, row(links).gap(24.0)])
+            column([group(t("Telefondan gelen yazı", "Text from the phone")), shown, row(links).gap(12.0)])
                 .gap(8.0)
                 .width(FILL),
         );
@@ -224,7 +226,7 @@ fn inside(app: &Send, name: &str, env: &Env) -> Node<Msg> {
         app.typed.clone(),
         Msg::Write,
     );
-    parts.push(write.limit(4000).on_submit(Msg::Say).node().width(FILL).max_width(820.0));
+    parts.push(write.limit(4000).on_submit(Msg::Say).node().width(FILL));
     parts.push(rows([
         way(
             "show folder",
@@ -244,11 +246,8 @@ fn inside(app: &Send, name: &str, env: &Env) -> Node<Msg> {
         ),
     ]));
     let moving = app.list.iter().filter(|t| matches!(t.how, How::Moving(_))).count();
-    let (state, word) = if moving > 0 {
-        (RingState::Working, t("Aktarıyor", "Sending"))
-    } else {
-        (RingState::Idle, t("Bağlı", "Connected"))
-    };
+    let (state, word) =
+        if moving > 0 { (RingState::Working, t("Aktarıyor", "Sending")) } else { (RingState::Idle, Words::default()) };
     sheet("inside", title)
         .lead(t(
             "Telefondan fotoğraf seçebilir ya da buradan dosya gönderebilirsin.",
@@ -256,7 +255,7 @@ fn inside(app: &Send, name: &str, env: &Env) -> Node<Msg> {
         ))
         .parts(parts)
         .state(state, word, Words::default())
-        .right(link(t("Bağlantıyı kes", "Disconnect"), Msg::Again).id("again"))
-        .right(action(t("Dosya gönder", "Send files"), Msg::Choose).id("choose"))
+        .right(button(t("Bağlantıyı kes", "Disconnect"), Msg::Again).id("again"))
+        .right(main_button(t("Dosya gönder", "Send files"), Msg::Choose).id("choose"))
         .draw(env)
 }

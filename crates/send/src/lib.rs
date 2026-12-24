@@ -13,7 +13,7 @@ mod pages;
 pub mod qr;
 pub mod seal;
 pub mod server;
-mod start;
+pub mod start;
 pub mod work;
 
 /// The name of the desktop file.

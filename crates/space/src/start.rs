@@ -10,6 +10,9 @@ use hale_apps_common::{bus::Buses, run};
 use hale_ui::t;
 use std::process::ExitCode;
 
+/// The window as it opens: as high as its first pages need.
+pub const SIZE: (u32, u32) = (940, 740);
+
 const HELP: &str = "\
 hale-space
 Yer Aç / Free Up Space: shows what fills the disk, and frees it after a look.
@@ -27,6 +30,6 @@ pub fn main() -> ExitCode {
         }
     }
     let computer = Computer::new(Places::here(), Buses::default());
-    let window = run::Window { title: t("Yer Aç", "Free Up Space"), id: ID, size: (940, 700) };
+    let window = run::Window { title: t("Yer Aç", "Free Up Space"), id: ID, size: SIZE };
     run::show(Space::new(Box::new(computer)), Msg::Looks, window)
 }
